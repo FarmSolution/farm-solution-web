@@ -100,6 +100,45 @@ export type Field = {
 
 export type Metadata = Record<string, unknown>;
 
+export const EVENT_TYPES = [
+  "soil_preparation",
+  "sowing",
+  "fertilizing",
+  "spraying",
+  "irrigation",
+  "cutting",
+  "tedding",
+  "raking",
+  "baling",
+  "wrapping",
+  "harvest",
+  "grazing",
+  "observation",
+  "other",
+] as const;
+export type EventType = (typeof EVENT_TYPES)[number];
+export type EventStatus = "planned" | "done";
+
+export type FieldEvent = {
+  id: number;
+  field_id: number;
+  season_id: number | null;
+  field_season_id: number | null;
+  event_type: EventType;
+  status: EventStatus;
+  /** RFC 3339; the web stores day-precision operations at midnight UTC. */
+  occurred_at: string;
+  ends_at: string | null;
+  title: string | null;
+  notes: string | null;
+  quantity: string | null;
+  unit: string | null;
+  product: string | null;
+  cut_number: number | null;
+  operator: string | null;
+  machine: string | null;
+};
+
 export type FieldMap = {
   features: { id: number; properties: { crop: string | null } }[];
 };
