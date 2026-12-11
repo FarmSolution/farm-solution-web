@@ -472,6 +472,7 @@ export function MapWorkspace({
           color={colorOf(selected)}
           season={season}
           seasons={seasons}
+          crops={crops}
           initialTab={inspector.tab}
           openEventId={inspector.eventId}
           onNewActivity={() => select(selected.id, "activities", "new")}

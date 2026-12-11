@@ -173,6 +173,7 @@ export type FieldSeasonRow = {
   field_id: number;
   season_id: number;
   crop_id: number | null;
+  variety: string | null;
   sequence: number;
 };
 

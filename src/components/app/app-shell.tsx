@@ -6,11 +6,12 @@ import { SeasonSwitcher } from "@/components/app/season-switcher";
 import { ThemeSwitcher } from "@/components/theme-switcher";
 import type { Season } from "@/lib/api";
 
-type Section = "map" | "fields" | "settings";
+type Section = "map" | "fields" | "plan" | "settings";
 
 const SECTION_LABELS: Record<Section, string> = {
   map: "Map",
   fields: "Fields",
+  plan: "Crop plan",
   settings: "Settings",
 };
 
@@ -39,6 +40,18 @@ const NAV: {
       <>
         <path d="M3 7 9 4l12 3v13l-12-3-6 3z" />
         <path d="M9 4v13M3 13.5l6-2 12 3" />
+      </>
+    ),
+  },
+  {
+    section: "plan",
+    href: "/crop-plan",
+    label: "Crop plan",
+    icon: (
+      <>
+        <path d="M12 21V11" />
+        <path d="M12 11c0-4 3-7 7-7 0 4-3 7-7 7Z" />
+        <path d="M12 14c0-3-2.5-5.5-6-5.5 0 3 2.5 5.5 6 5.5Z" />
       </>
     ),
   },
