@@ -1,4 +1,4 @@
-const API_URL = process.env.API_URL ?? "http://localhost:8000/api";
+export const API_URL = process.env.API_URL ?? "http://localhost:8000/api";
 
 export type User = {
   id: number;
@@ -16,6 +16,65 @@ export type Farm = {
   timezone: string;
   description: string | null;
 };
+
+export type Season = {
+  id: number;
+  name: string;
+  starts_on: string;
+  ends_on: string;
+  status: "planned" | "active" | "closed";
+};
+
+export type Boundary =
+  | { type: "Polygon"; coordinates: number[][][] }
+  | { type: "MultiPolygon"; coordinates: number[][][][] };
+
+export const FIELD_STATUSES = ["active", "fallow", "retired"] as const;
+export type FieldStatus = (typeof FIELD_STATUSES)[number];
+
+export type Field = {
+  id: number;
+  farm_id: number;
+  name: string;
+  code: string | null;
+  notes: string | null;
+  status: FieldStatus;
+  boundary: Boundary;
+  area_hectares: string;
+  centroid_latitude: number;
+  centroid_longitude: number;
+  color: string | null;
+  metadata: Metadata;
+  created_at: string;
+  updated_at: string;
+};
+
+export type Metadata = Record<string, unknown>;
+
+export type FieldMap = {
+  features: { id: number; properties: { crop: string | null } }[];
+};
+
+export type ImportFeature = {
+  suggested_name: string;
+  attributes: Record<string, unknown>;
+  boundary: Boundary;
+  area_hectares: string;
+};
+
+export type ShapefileImport = {
+  id: number;
+  farm_id: number;
+  original_filename: string;
+  status: "previewed" | "imported" | "failed";
+  source_crs: string;
+  target_crs: string;
+  feature_count: number;
+  warnings: string[];
+  features: ImportFeature[];
+};
+
+type Page<T> = { data: T[]; last_page: number };
 
 export type IssuedToken = {
   token: string;
@@ -73,4 +132,13 @@ export async function api<T>(path: string, { method = "GET", body, token }: Opti
   }
 
   return data as T;
+}
+
+export async function apiAll<T>(path: string, token: string): Promise<T[]> {
+  const items: T[] = [];
+  for (let page = 1; ; page++) {
+    const result = await api<Page<T>>(`${path}?page=${page}`, { token });
+    items.push(...result.data);
+    if (page >= result.last_page) return items;
+  }
 }

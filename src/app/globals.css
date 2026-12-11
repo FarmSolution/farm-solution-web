@@ -21,6 +21,49 @@
   --color-warning: #d5a85e;
   --color-track: #2c3742;
   --color-disabled-ink: #6f7c88;
+  --color-head: #202932;
+  --color-line-soft: #2b3540;
+  --color-hover: #202932;
+  --color-selected: #26303a;
+  --color-accent-soft: #26332d;
+  --color-accent-soft-ink: #a9c79a;
+  --color-warning-soft: #3a3226;
+  --color-warning-ink: #d5a85e;
+  --color-neutral-soft: #2c3742;
+  --color-neutral-ink: #b4bec7;
+}
+
+/* The fields workspace follows the light theme artboard; the same tokens, light values. */
+.theme-light {
+  --color-canvas: #f3f4f1;
+  --color-raised: #ffffff;
+  --color-sunken: #ffffff;
+  --color-head: #f0f2ee;
+  --color-line: #dde1dc;
+  --color-line-soft: #eceeea;
+  --color-line-strong: #9aa49c;
+  --color-ink: #1a2026;
+  --color-ink-muted: #3f4a54;
+  --color-ink-subtle: #5f6b76;
+  --color-accent: #4f7a3f;
+  --color-accent-hover: #3b5e2e;
+  --color-on-accent: #ffffff;
+  --color-accent-soft: #e3eddc;
+  --color-accent-soft-ink: #2f4f24;
+  --color-focus: #2d6ba3;
+  --color-danger: #b3473b;
+  --color-danger-ink: #9c3a2f;
+  --color-danger-bg: #fbeceA;
+  --color-danger-line: #efc4be;
+  --color-warning-soft: #f6ebd6;
+  --color-warning-ink: #7a520c;
+  --color-neutral-soft: #e9ece7;
+  --color-neutral-ink: #3f4a54;
+  --color-track: #e9ece7;
+  --color-hover: #f6f8f4;
+  --color-selected: #eef3ea;
+  background: var(--color-canvas);
+  color: var(--color-ink);
 }
 
 @theme inline {
