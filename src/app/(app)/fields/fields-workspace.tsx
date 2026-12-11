@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 
-import { logout } from "@/actions/auth";
+import { Toast } from "@/components/app/toast";
 import { formatHectares, MapView, type FeatureId, type MapLayer } from "@/features/gis";
 import { FIELD_STATUSES, type Crop, type Farm, type FieldStatus, type Season } from "@/lib/api";
 
@@ -17,14 +17,12 @@ export function FieldsWorkspace({
   seasons,
   crops,
   season,
-  user,
   fields,
 }: {
   farm: Farm;
   seasons: Season[];
   crops: Crop[];
   season: string | null;
-  user: { name: string; email: string };
   fields: WorkspaceField[];
 }) {
   const [view, setView] = useState<"table" | "split">("table");
@@ -65,139 +63,111 @@ export function FieldsWorkspace({
   );
 
   return (
-    <div className="flex h-screen flex-col overflow-hidden">
-      <header className="flex h-11 flex-none items-center gap-3 border-b border-line pr-3 pl-2">
-        <span className="flex size-9 items-center justify-center text-accent">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M3 20 9.5 4h5L21 20" />
-            <path d="M6.2 12h11.6" />
-            <path d="M12 4v16" />
-          </svg>
-        </span>
-        <span className="font-semibold">{farm.name}</span>
-        {season && <span className="text-ink-subtle">Season {season}</span>}
-        <span className="text-line-strong">/</span>
-        <span className="text-ink-muted">Fields</span>
-        <span className="flex-1" />
-        <span
-          title={`${user.name} · ${user.email}`}
-          className="flex size-7 items-center justify-center rounded-full bg-accent-soft text-[11px] font-semibold text-accent-soft-ink"
-        >
-          {initials(user.name)}
-        </span>
-        <form action={logout}>
-          <button type="submit" className="h-7 cursor-pointer rounded-md px-2 text-xs text-ink-muted hover:bg-neutral-soft">
-            Sign out
-          </button>
-        </form>
-      </header>
-
-      <div className="flex min-h-0 flex-1">
-        {/* Children must not shrink: a long table should scroll this column, not squash the tiles above it. */}
-        <main className="flex min-w-0 flex-1 flex-col gap-4 overflow-auto px-6 pt-5 pb-6 *:shrink-0">
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-xl leading-[26px] font-semibold tracking-[-0.01em]">Fields</h1>
-            <Segmented
-              label="Layout"
-              value={view}
-              onChange={setView}
-              options={[
-                { value: "table", label: "Table" },
-                { value: "split", label: "Table + map" },
-              ]}
-            />
-            <span className="flex-1" />
-            <button
-              type="button"
-              onClick={() => setImporting(true)}
-              className="flex h-[30px] cursor-pointer items-center gap-1.5 rounded-md border border-line-strong bg-raised px-3 text-[12.5px] font-medium hover:bg-hover"
-            >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" />
-              </svg>
-              Import APIA
-            </button>
-            <button
-              type="button"
-              onClick={() => setEditing("new")}
-              className="flex h-[30px] cursor-pointer items-center gap-1.5 rounded-md bg-accent px-3 text-[12.5px] font-semibold text-on-accent hover:bg-accent-hover"
-            >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
-                <path d="M5 12h14M12 5v14" />
-              </svg>
-              New field
-            </button>
-          </div>
-
-          <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line md:grid-cols-4">
-            <Stat label="Measured area" value={formatHectares(totalArea(fields))} unit="ha" />
-            <Stat label="Fields" value={String(fields.length)} />
-            <Stat label="Active" value={String(count("active"))} unit="fields" />
-            <Stat label="Fallow or retired" value={String(count("fallow") + count("retired"))} unit="fields" />
-          </dl>
-
-          <div className="flex flex-wrap items-center gap-1.5">
-            <label className="flex h-7 w-60 items-center gap-2 rounded-md border border-line bg-raised px-2 text-ink-subtle focus-within:border-focus">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-                <circle cx="11" cy="11" r="7" />
-                <path d="m20 20-3.5-3.5" />
-              </svg>
-              <input
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                aria-label="Filter fields"
-                placeholder="Filter by name, code, crop or metadata"
-                className="min-w-0 flex-1 bg-transparent text-[12.5px] text-ink outline-none"
-              />
-            </label>
-            <span className="flex-1" />
-            <span className="text-xs text-ink-subtle">Status</span>
-            <Segmented
-              label="Status"
-              value={status}
-              onChange={setStatus}
-              options={[
-                { value: "all", label: "All" },
-                ...FIELD_STATUSES.map((value) => ({ value, label: STATUS_LABELS[value] })),
-              ]}
-            />
-          </div>
-
-          <div className={view === "split" ? "grid min-h-[480px] flex-1 gap-4 xl:grid-cols-2" : "contents"}>
-            <FieldsTable
-              fields={visible}
-              season={season}
-              total={totalArea(visible)}
-              empty={fields.length === 0}
-              selectedId={typeof editing === "number" ? editing : null}
-              onSelect={select}
-              onCreate={() => setEditing("new")}
-              onImport={() => setImporting(true)}
-            />
-            {view === "split" && (
-              <div className="min-h-[420px] overflow-hidden rounded-lg border border-line">
-                <MapView
-                  ariaLabel="Fields map"
-                  layers={mapLayers}
-                  selectedId={typeof editing === "number" ? editing : null}
-                  onSelect={select}
-                />
-              </div>
-            )}
-          </div>
-        </main>
-
-        {editing !== null && (editing === "new" || editingField) && (
-          <FieldEditor
-            key={editing}
-            farmId={farm.id}
-            field={editingField}
-            neighbours={fields.filter((field) => field.id !== editing)}
-            onSaved={(id) => setEditing(id)}
-            onClose={() => setEditing(null)}
+    <div className="flex min-w-0 flex-1">
+      {/* Children must not shrink: a long table should scroll this column, not squash the tiles above it. */}
+      <main className="flex min-w-0 flex-1 flex-col gap-4 overflow-auto px-6 pt-5 pb-6 *:shrink-0">
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="text-xl leading-[26px] font-semibold tracking-[-0.01em]">Fields</h1>
+          <Segmented
+            label="Layout"
+            value={view}
+            onChange={setView}
+            options={[
+              { value: "table", label: "Table" },
+              { value: "split", label: "Table + map" },
+            ]}
           />
-        )}
-      </div>
+          <span className="flex-1" />
+          <button
+            type="button"
+            onClick={() => setImporting(true)}
+            className="flex h-[30px] cursor-pointer items-center gap-1.5 rounded-md border border-line-strong bg-raised px-3 text-[12.5px] font-medium hover:bg-hover"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" />
+            </svg>
+            Import APIA
+          </button>
+          <button
+            type="button"
+            onClick={() => setEditing("new")}
+            className="flex h-[30px] cursor-pointer items-center gap-1.5 rounded-md bg-accent px-3 text-[12.5px] font-semibold text-on-accent hover:bg-accent-hover"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+              <path d="M5 12h14M12 5v14" />
+            </svg>
+            New field
+          </button>
+        </div>
+
+        <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line md:grid-cols-4">
+          <Stat label="Measured area" value={formatHectares(totalArea(fields))} unit="ha" />
+          <Stat label="Fields" value={String(fields.length)} />
+          <Stat label="Active" value={String(count("active"))} unit="fields" />
+          <Stat label="Fallow or retired" value={String(count("fallow") + count("retired"))} unit="fields" />
+        </dl>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          <label className="flex h-7 w-60 items-center gap-2 rounded-md border border-line bg-raised px-2 text-ink-subtle focus-within:border-focus">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" />
+            </svg>
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              aria-label="Filter fields"
+              placeholder="Filter by name, code, crop or metadata"
+              className="min-w-0 flex-1 bg-transparent text-[12.5px] text-ink outline-none"
+            />
+          </label>
+          <span className="flex-1" />
+          <span className="text-xs text-ink-subtle">Status</span>
+          <Segmented
+            label="Status"
+            value={status}
+            onChange={setStatus}
+            options={[
+              { value: "all", label: "All" },
+              ...FIELD_STATUSES.map((value) => ({ value, label: STATUS_LABELS[value] })),
+            ]}
+          />
+        </div>
+
+        <div className={view === "split" ? "grid min-h-[480px] flex-1 gap-4 xl:grid-cols-2" : "contents"}>
+          <FieldsTable
+            fields={visible}
+            season={season}
+            total={totalArea(visible)}
+            empty={fields.length === 0}
+            selectedId={typeof editing === "number" ? editing : null}
+            onSelect={select}
+            onCreate={() => setEditing("new")}
+            onImport={() => setImporting(true)}
+          />
+          {view === "split" && (
+            <div className="min-h-[420px] overflow-hidden rounded-lg border border-line">
+              <MapView
+                ariaLabel="Fields map"
+                layers={mapLayers}
+                selectedId={typeof editing === "number" ? editing : null}
+                onSelect={select}
+              />
+            </div>
+          )}
+        </div>
+      </main>
+
+      {editing !== null && (editing === "new" || editingField) && (
+        <FieldEditor
+          key={editing}
+          farmId={farm.id}
+          field={editingField}
+          neighbours={fields.filter((field) => field.id !== editing)}
+          onSaved={(id) => setEditing(id)}
+          onClose={() => setEditing(null)}
+        />
+      )}
 
       {importing && (
         <ImportDialog
@@ -218,28 +188,6 @@ export function FieldsWorkspace({
         />
       )}
       {toast && <Toast message={toast} onDismiss={dismissToast} />}
-    </div>
-  );
-}
-
-function Toast({ message, onDismiss }: { message: string; onDismiss: () => void }) {
-  useEffect(() => {
-    const timer = window.setTimeout(onDismiss, 6000);
-    return () => window.clearTimeout(timer);
-  }, [message, onDismiss]);
-
-  return (
-    <div
-      role="status"
-      className="fixed bottom-6 left-1/2 z-[1200] flex h-10 -translate-x-1/2 items-center gap-2.5 rounded-lg border border-[#3A4754] bg-[#2C3742] pr-2 pl-3 text-[12.5px] text-[#E4E9ED] shadow-[0_4px_12px_rgba(0,0,0,0.35)]"
-    >
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8BAE79" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
-        <path d="m5 12 5 5L20 7" />
-      </svg>
-      <span>{message}</span>
-      <button type="button" onClick={onDismiss} className="h-[26px] cursor-pointer rounded px-2 font-medium text-[#A9C79A] hover:bg-[#3A4754]">
-        Dismiss
-      </button>
     </div>
   );
 }
@@ -422,15 +370,6 @@ function Segmented<T extends string>({
       })}
     </div>
   );
-}
-
-function initials(name: string) {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]!.toUpperCase())
-    .join("");
 }
 
 function formatDate(value: string) {

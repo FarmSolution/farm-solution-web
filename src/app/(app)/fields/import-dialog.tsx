@@ -290,11 +290,14 @@ function ReviewStep({
     () => new Map(crops.filter((crop) => crop.code?.trim()).map((crop) => [crop.code!.trim().toLowerCase(), crop])),
     [crops],
   );
+  const parcelTemplate = useMemo(() => defaultParcelTemplate(attributes), [attributes]);
   const [nameTemplate, setNameTemplate] = useState(() => {
+    if (parcelTemplate) return parcelTemplate;
     const attribute = guess(attributes, NAME_HINTS) ?? attributes[0];
     return attribute ? placeholder(attribute) : "";
   });
   const [codeTemplate, setCodeTemplate] = useState(() => {
+    if (parcelTemplate) return parcelTemplate;
     const attribute = guess(attributes.filter((a) => placeholder(a) !== nameTemplate), CODE_HINTS);
     return attribute ? placeholder(attribute) : "";
   });
@@ -741,6 +744,16 @@ function attributeNames(preview: ShapefileImport) {
   const names = new Set<string>();
   for (const feature of preview.features) for (const key of Object.keys(feature.attributes ?? {})) names.add(key);
   return [...names];
+}
+
+// APIA exports identify a parcel by PARCEL_NR and CROP_NR together.
+const PARCEL_TEMPLATE = ["parcel_nr", "crop_nr"];
+
+function defaultParcelTemplate(attributes: string[]) {
+  return PARCEL_TEMPLATE.map((hint) => guess(attributes, [hint]))
+    .filter((attribute) => attribute !== undefined)
+    .map(placeholder)
+    .join("");
 }
 
 function guess(attributes: string[], hints: string[]) {

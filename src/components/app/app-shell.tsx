@@ -1,0 +1,114 @@
+import Link from "next/link";
+import type { ReactNode } from "react";
+
+import { logout } from "@/actions/auth";
+
+type Section = "fields" | "settings";
+
+const NAV: { section: Section; href: string; label: string; icon: ReactNode }[] = [
+  {
+    section: "fields",
+    href: "/fields",
+    label: "Fields",
+    icon: (
+      <>
+        <path d="M3 7 9 4l12 3v13l-12-3-6 3z" />
+        <path d="M9 4v13M3 13.5l6-2 12 3" />
+      </>
+    ),
+  },
+];
+
+const SETTINGS_ICON = (
+  <>
+    <path d="M20 7h-9M14 17H5" />
+    <circle cx="17" cy="17" r="3" />
+    <circle cx="7" cy="7" r="3" />
+  </>
+);
+
+export function AppShell({
+  farm,
+  season,
+  user,
+  section,
+  children,
+}: {
+  farm: string;
+  season: string | null;
+  user: { name: string; email: string };
+  section: Section;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex h-screen flex-col overflow-hidden">
+      <header className="flex h-11 flex-none items-center gap-3 border-b border-line pr-3 pl-2">
+        <span className="flex size-9 items-center justify-center text-accent">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M3 20 9.5 4h5L21 20" />
+            <path d="M6.2 12h11.6" />
+            <path d="M12 4v16" />
+          </svg>
+        </span>
+        <span className="font-semibold">{farm}</span>
+        {season && <span className="text-ink-subtle">Season {season}</span>}
+        <span className="text-line-strong">/</span>
+        <span className="text-ink-muted">{section === "fields" ? "Fields" : "Settings"}</span>
+        <span className="flex-1" />
+        <span
+          title={`${user.name} · ${user.email}`}
+          className="flex size-7 items-center justify-center rounded-full bg-accent-soft text-[11px] font-semibold text-accent-soft-ink"
+        >
+          {initials(user.name)}
+        </span>
+        <form action={logout}>
+          <button type="submit" className="h-7 cursor-pointer rounded-md px-2 text-xs text-ink-muted hover:bg-neutral-soft">
+            Sign out
+          </button>
+        </form>
+      </header>
+
+      <div className="flex min-h-0 flex-1">
+        <nav aria-label="Main" className="flex w-[52px] flex-none flex-col items-center gap-1 border-r border-line py-2">
+          {NAV.map((item) => (
+            <RailLink key={item.section} href={item.href} label={item.label} current={section === item.section}>
+              {item.icon}
+            </RailLink>
+          ))}
+          <span className="flex-1" />
+          <RailLink href="/settings" label="Settings" current={section === "settings"}>
+            {SETTINGS_ICON}
+          </RailLink>
+        </nav>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function RailLink({ href, label, current, children }: { href: string; label: string; current: boolean; children: ReactNode }) {
+  return (
+    <Link
+      href={href}
+      aria-label={label}
+      title={label}
+      aria-current={current ? "page" : undefined}
+      className={`flex size-9 items-center justify-center rounded-lg ${
+        current ? "bg-accent-soft text-accent" : "text-ink-subtle hover:bg-neutral-soft hover:text-ink"
+      }`}
+    >
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        {children}
+      </svg>
+    </Link>
+  );
+}
+
+function initials(name: string) {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]!.toUpperCase())
+    .join("");
+}

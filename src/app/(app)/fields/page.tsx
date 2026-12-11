@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
+import { AppShell } from "@/components/app/app-shell";
 import { api, apiAll, type Crop, type Farm, type Field, type FieldMap, type Season } from "@/lib/api";
 import { currentUser } from "@/lib/session";
 
@@ -33,14 +34,17 @@ async function Workspace() {
   ]);
   const crops = new Map(map.features.map((feature) => [feature.id, feature.properties.crop]));
 
+  const season = seasons.find((season) => season.status === "active")?.name ?? null;
+
   return (
-    <FieldsWorkspace
-      farm={farm}
-      seasons={seasons}
-      crops={farmCrops}
-      season={seasons.find((season) => season.status === "active")?.name ?? null}
-      user={{ name: user.name, email: user.email }}
-      fields={fields.map((field) => ({ ...field, crop: crops.get(field.id) ?? null }))}
-    />
+    <AppShell farm={farm.name} season={season} user={{ name: user.name, email: user.email }} section="fields">
+      <FieldsWorkspace
+        farm={farm}
+        seasons={seasons}
+        crops={farmCrops}
+        season={season}
+        fields={fields.map((field) => ({ ...field, crop: crops.get(field.id) ?? null }))}
+      />
+    </AppShell>
   );
 }

@@ -25,13 +25,48 @@ export type Season = {
   status: "planned" | "active" | "closed";
 };
 
+export const CROP_CATEGORIES = [
+  "cereal",
+  "oilseed",
+  "legume",
+  "forage",
+  "pasture",
+  "root",
+  "vegetable",
+  "industrial",
+  "fallow",
+  "other",
+] as const;
+export type CropCategory = (typeof CROP_CATEGORIES)[number];
+
+export const GROWING_SEASONS = ["winter", "spring", "perennial"] as const;
+export type GrowingSeason = (typeof GROWING_SEASONS)[number];
+
+export const YIELD_UNITS = ["t", "kg", "bale", "m3"] as const;
+export type YieldUnit = (typeof YIELD_UNITS)[number];
+
 export type Crop = {
   id: number;
   name: string;
+  local_name: string | null;
   code: string | null;
-  category: string;
-  default_yield_unit: string;
+  category: CropCategory;
+  growing_season: GrowingSeason | null;
+  color: string | null;
+  varieties: string[];
+  /** Decimals arrive as strings. */
+  seeding_rate: string | null;
+  seeding_rate_unit: string | null;
+  expected_yield: string | null;
+  default_yield_unit: YieldUnit;
+  sowing_window: string | null;
+  harvest_window: string | null;
+  archived: boolean;
+  updated_at: string;
 };
+
+export type CropUsage = { crop_id: number; fields: number; hectares: string; seasons: number };
+export type CropUsages = { season: { id: number; name: string } | null; crops: CropUsage[] };
 
 export type Boundary =
   | { type: "Polygon"; coordinates: number[][][] }
