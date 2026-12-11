@@ -9,9 +9,8 @@ import {
   type FieldErrors,
   type IssuedToken,
 } from "@/lib/api";
-import { endSession, sessionToken, startSession } from "@/lib/session";
+import { deviceName, endSession, sessionToken, startSession } from "@/lib/session";
 
-const DEVICE_NAME = "web";
 
 export type LoginState = { message: string } | undefined;
 
@@ -26,7 +25,8 @@ export async function login(
       body: {
         email: text(formData, "email"),
         password: formData.get("password") ?? "",
-        device_name: DEVICE_NAME,
+        device_name: await deviceName(),
+        client: "web",
       },
     });
   } catch (error) {
@@ -69,7 +69,8 @@ export async function register(
         name: `${firstName} ${lastName}`,
         email: text(formData, "email"),
         password,
-        device_name: DEVICE_NAME,
+        device_name: await deviceName(),
+        client: "web",
       },
     });
   } catch (error) {
@@ -106,3 +107,4 @@ export async function logout() {
 function text(formData: FormData, key: string) {
   return String(formData.get(key) ?? "").trim();
 }
+

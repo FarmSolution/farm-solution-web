@@ -4,6 +4,7 @@ export type User = {
   id: number;
   name: string;
   email: string;
+  phone: string | null;
   email_verified_at: string | null;
   current_farm_id: number | null;
   created_at: string;
@@ -224,6 +225,60 @@ export type ShapefileImport = {
   feature_count: number;
   warnings: string[];
   features: ImportFeature[];
+};
+
+export const FARM_ROLES = ["owner", "manager", "operator", "viewer"] as const;
+export type FarmRole = (typeof FARM_ROLES)[number];
+
+export type TokenClient = "web" | "app";
+
+/** A browser or phone a member is signed in on: one of their access tokens. */
+export type Device = {
+  id: number;
+  name: string;
+  client: TokenClient;
+  last_used_at: string | null;
+  created_at: string;
+};
+
+export type Member = {
+  id: number;
+  farm_id: number;
+  user_id: number;
+  role: FarmRole;
+  web_access: boolean;
+  app_access: boolean;
+  deactivated_at: string | null;
+  created_at: string;
+  user: { id: number; name: string; email: string; phone: string | null };
+  last_active_at: string | null;
+  devices: Device[];
+};
+
+/** Someone emailed a link to join the farm, until they accept it. */
+export type Invitation = {
+  id: number;
+  farm_id: number;
+  name: string;
+  email: string;
+  phone: string | null;
+  role: FarmRole;
+  web_access: boolean;
+  app_access: boolean;
+  expires_at: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export type InvitationSummary = {
+  farm_name: string;
+  name: string;
+  email: string;
+  role: FarmRole;
+  web_access: boolean;
+  app_access: boolean;
+  expires_at: string;
+  has_account: boolean;
 };
 
 type Page<T> = { data: T[]; last_page: number };

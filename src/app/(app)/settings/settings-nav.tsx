@@ -6,9 +6,11 @@ import { usePathname } from "next/navigation";
 export function SettingsNav({
   seasons,
   crops,
+  users,
 }: {
   seasons: number;
   crops: number;
+  users: number;
 }) {
   const pathname = usePathname();
 
@@ -26,6 +28,12 @@ export function SettingsNav({
         label="Seasons"
         count={seasons}
         current={pathname.startsWith("/settings/seasons")}
+      />
+      <NavLink
+        href="/settings/users"
+        label="Users and operators"
+        count={users}
+        current={pathname.startsWith("/settings/users")}
       />
       <p className="px-2 pt-3 pb-1.5 text-[11.5px] font-medium text-ink-subtle">
         Catalogues

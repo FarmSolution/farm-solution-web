@@ -2,7 +2,16 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 
-import { api, apiAll, type Crop, type Farm, type Season } from "@/lib/api";
+import {
+  api,
+  apiAll,
+  ApiError,
+  type Crop,
+  type Farm,
+  type Invitation,
+  type Member,
+  type Season,
+} from "@/lib/api";
 import { currentUser } from "@/lib/session";
 
 /** The signed-in user's current farm and its seasons, for pages that need a farm to exist. */
@@ -41,4 +50,20 @@ export async function viewedSeasonOf(
 export const farmCrops = cache(async () => {
   const { token, farm } = await currentFarm();
   return apiAll<Crop>(`/farms/${farm.id}/crops`, token);
+});
+
+export const farmMembers = cache(async () => {
+  const { token, farm } = await currentFarm();
+  return apiAll<Member>(`/farms/${farm.id}/members`, token);
+});
+
+/** Pending invitations; only managers and owners may see them. */
+export const farmInvitations = cache(async () => {
+  const { token, farm } = await currentFarm();
+  try {
+    return await api<Invitation[]>(`/farms/${farm.id}/invitations`, { token });
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 403) return [];
+    throw error;
+  }
 });
