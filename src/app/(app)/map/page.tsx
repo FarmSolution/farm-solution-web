@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
@@ -16,6 +17,7 @@ import { currentUser } from "@/lib/session";
 import { viewedSeasonOf } from "@/lib/workspace";
 
 import { MapWorkspace } from "./map-workspace";
+import { TIMELINE_OPEN_COOKIE } from "./timeline-cookie";
 
 export const metadata: Metadata = { title: "Map" };
 
@@ -48,6 +50,8 @@ async function Workspace() {
     `/farms/${farmId}/fields.geojson${season ? `?season=${season.id}` : ""}`,
     { token },
   );
+  const timelineOpen =
+    (await cookies()).get(TIMELINE_OPEN_COOKIE)?.value === "1";
   const planted = new Map(
     map.features.map((feature) => [feature.id, feature.properties]),
   );
@@ -65,6 +69,7 @@ async function Workspace() {
         seasons={seasons}
         season={season}
         crops={crops}
+        timelineOpen={timelineOpen}
         fields={fields.map((field) => ({
           ...field,
           crop: planted.get(field.id)?.crop ?? null,

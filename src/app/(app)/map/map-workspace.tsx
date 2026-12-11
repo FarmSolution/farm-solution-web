@@ -18,6 +18,7 @@ import {
 } from "@/lib/api";
 
 import { FieldTimeline } from "../fields/activities/field-timeline";
+import { rememberTimelineOpen } from "./timeline-cookie";
 import { FieldEditor } from "../fields/field-editor";
 import { ImportDialog } from "../fields/import-dialog";
 import { STATUS_LABELS } from "../fields/types";
@@ -41,6 +42,7 @@ export function MapWorkspace({
   season,
   crops,
   fields,
+  timelineOpen: initiallyOpen,
 }: {
   farm: Farm;
   seasons: Season[];
@@ -48,6 +50,8 @@ export function MapWorkspace({
   season: Season | null;
   crops: Crop[];
   fields: MapField[];
+  /** Whether the timeline dock was left open last time. */
+  timelineOpen: boolean;
 }) {
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [editing, setEditing] = useState<number | "new" | null>(null);
@@ -63,7 +67,7 @@ export function MapWorkspace({
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<FieldStatus | "all">("all");
   const [cropFilter, setCropFilter] = useState<string | null>(null);
-  const [timelineOpen, setTimelineOpen] = useState(true);
+  const [timelineOpen, setTimelineOpen] = useState(initiallyOpen);
   const [onlySelected, setOnlySelected] = useState(false);
   const [eventsVersion, setEventsVersion] = useState(0);
   const [importing, setImporting] = useState(false);
@@ -396,7 +400,10 @@ export function MapWorkspace({
           <div className="flex h-9 flex-none items-center gap-2 px-3">
             <button
               type="button"
-              onClick={() => setTimelineOpen((open) => !open)}
+              onClick={() => {
+                rememberTimelineOpen(!timelineOpen);
+                setTimelineOpen(!timelineOpen);
+              }}
               aria-expanded={timelineOpen}
               className="flex cursor-pointer items-center gap-1.5 text-[12.5px] font-semibold"
             >
