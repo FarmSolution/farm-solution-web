@@ -2,10 +2,10 @@
 
 import { useEffect, useId, useMemo, useRef, useState, useTransition } from "react";
 
-import { commitImport } from "@/actions/fields";
+import { commitImport, type CropSummary } from "@/actions/fields";
 import { formatHectares, MapView, type MapLayer } from "@/features/gis";
-import type { ShapefileImport } from "@/lib/api";
-import { placeholder, renderTemplate } from "@/lib/attribute-template";
+import type { Crop, Season, ShapefileImport } from "@/lib/api";
+import { attributeText, placeholder, renderTemplate } from "@/lib/attribute-template";
 
 import type { WorkspaceField } from "./types";
 
@@ -25,16 +25,24 @@ const CODE_HINTS = ["code", "cod", "bloc", "bf", "nr", "parcela", "id"];
 
 type Upload = { state: "idle" } | { state: "uploading"; progress: number } | { state: "failed"; message: string };
 
+type CropMatch = { kind: "existing" | "new" | "unknown"; name: string; code: string } | null;
+
+export type ImportResult = { count: number; crops: CropSummary };
+
 export function ImportDialog({
   farmId,
   fields,
+  seasons,
+  crops,
   onClose,
   onImported,
 }: {
   farmId: number;
   fields: WorkspaceField[];
+  seasons: Season[];
+  crops: Crop[];
   onClose: () => void;
-  onImported: (count: number) => void;
+  onImported: (result: ImportResult) => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [preview, setPreview] = useState<ShapefileImport | null>(null);
@@ -77,9 +85,11 @@ export function ImportDialog({
           farmId={farmId}
           preview={preview}
           fields={fields}
+          seasons={seasons}
+          crops={crops}
           onBack={() => setPreview(null)}
-          onImported={(count) => {
-            onImported(count);
+          onImported={(result) => {
+            onImported(result);
             dialog.current?.close();
           }}
         />
@@ -256,16 +266,30 @@ function ReviewStep({
   farmId,
   preview,
   fields,
+  seasons,
+  crops,
   onBack,
   onImported,
 }: {
   farmId: number;
   preview: ShapefileImport;
   fields: WorkspaceField[];
+  seasons: Season[];
+  crops: Crop[];
   onBack: () => void;
-  onImported: (count: number) => void;
+  onImported: (result: ImportResult) => void;
 }) {
   const attributes = useMemo(() => attributeNames(preview), [preview]);
+  const [cropCodeAttribute, setCropCodeAttribute] = useState(() => guess(attributes, ["crop_code"]) ?? "");
+  const [cropNameAttribute, setCropNameAttribute] = useState(() => guess(attributes, ["crop_name"]) ?? "");
+  const [createMissingCrops, setCreateMissingCrops] = useState(false);
+  const [seasonId, setSeasonId] = useState<number | null>(
+    () => (seasons.find((season) => season.status === "active") ?? latest(seasons))?.id ?? null,
+  );
+  const cropsByCode = useMemo(
+    () => new Map(crops.filter((crop) => crop.code?.trim()).map((crop) => [crop.code!.trim().toLowerCase(), crop])),
+    [crops],
+  );
   const [nameTemplate, setNameTemplate] = useState(() => {
     const attribute = guess(attributes, NAME_HINTS) ?? attributes[0];
     return attribute ? placeholder(attribute) : "";
@@ -283,18 +307,38 @@ function ReviewStep({
     () =>
       preview.features.map((feature, index) => {
         const name = renderTemplate(feature.attributes, nameTemplate) ?? feature.suggested_name;
+        const cropCode = cropCodeAttribute ? attributeText(feature.attributes, cropCodeAttribute) : null;
+        let crop: CropMatch = null;
+        if (cropCode) {
+          const existing = cropsByCode.get(cropCode.toLowerCase());
+          if (existing) crop = { kind: "existing", name: existing.name, code: cropCode };
+          else if (createMissingCrops)
+            crop = {
+              kind: "new",
+              name: (cropNameAttribute && attributeText(feature.attributes, cropNameAttribute)) || cropCode,
+              code: cropCode,
+            };
+          else crop = { kind: "unknown", name: cropCode, code: cropCode };
+        }
         return {
           index,
           name,
           code: renderTemplate(feature.attributes, codeTemplate),
+          crop,
           area: Number(feature.area_hectares),
           duplicate: existingNames.has(name.toLowerCase()),
         };
       }),
-    [preview, nameTemplate, codeTemplate, existingNames],
+    [preview, nameTemplate, codeTemplate, existingNames, cropCodeAttribute, cropNameAttribute, createMissingCrops, cropsByCode],
   );
   const totalArea = rows.reduce((sum, row) => sum + row.area, 0);
   const duplicates = rows.filter((row) => row.duplicate).length;
+  const withCrop = rows.filter((row) => row.crop);
+  const matchingCrops = withCrop.length > 0;
+  const matched = withCrop.filter((row) => row.crop?.kind === "existing").length;
+  const newCrops = new Set(withCrop.filter((row) => row.crop?.kind === "new").map((row) => row.crop!.code.toLowerCase()));
+  const unknownCodes = [...new Set(withCrop.filter((row) => row.crop?.kind === "unknown").map((row) => row.crop!.code))];
+  const assignsCrops = matchingCrops && seasonId !== null;
 
   const layers: MapLayer[] = useMemo(
     () => [
@@ -319,8 +363,16 @@ function ReviewStep({
   const confirm = () =>
     startTransition(async () => {
       setMessage(null);
-      const result = await commitImport(farmId, preview.id, nameTemplate.trim() || null, codeTemplate.trim() || null);
-      if (result.ok) onImported(result.count);
+      const result = await commitImport(farmId, preview.id, {
+        nameTemplate: nameTemplate.trim() || null,
+        codeTemplate: codeTemplate.trim() || null,
+        // Without a season there is nothing to plant the crops in, so the fields import without them.
+        cropCodeAttribute: assignsCrops ? cropCodeAttribute : null,
+        cropNameAttribute: cropNameAttribute || null,
+        createMissingCrops,
+        seasonId: assignsCrops ? seasonId : null,
+      });
+      if (result.ok) onImported({ count: result.count, crops: result.crops });
       else setMessage(result.message);
     });
 
@@ -345,6 +397,82 @@ function ReviewStep({
                   Combine properties with any text, e.g. <span className="font-mono">{"{BLOC} · {PARCELA}"}</span>. All{" "}
                   {attributes.length} properties are also saved on each field as metadata.
                 </p>
+
+                <details className="group rounded-md border border-line">
+                  <summary className="flex h-8 cursor-pointer list-none items-center gap-1.5 px-2.5 text-[12.5px] font-medium text-ink-muted hover:text-ink [&::-webkit-details-marker]:hidden">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="transition-transform group-open:rotate-90">
+                      <path d="m9 6 6 6-6 6" />
+                    </svg>
+                    Advanced settings
+                    <span className="ml-auto truncate font-normal text-ink-subtle">
+                      {!matchingCrops
+                        ? "Crops not matched"
+                        : !assignsCrops
+                          ? "Crops skipped: no season"
+                          : `Crops: ${matched} matched${newCrops.size ? `, ${newCrops.size} new` : ""}${unknownCodes.length ? `, ${unknownCodes.length} unknown` : ""}`}
+                    </span>
+                  </summary>
+                  <div className="flex flex-col gap-3 border-t border-line p-3">
+                    <AttributeSelect
+                      label="Crop code property"
+                      hint="Matched against the code of your farm's crops, ignoring case."
+                      value={cropCodeAttribute}
+                      onChange={setCropCodeAttribute}
+                      attributes={attributes}
+                      none="Don't match crops"
+                    />
+                    {cropCodeAttribute && (
+                      <>
+                        <label className="flex flex-col gap-1.5">
+                          <span className="text-[12.5px] font-medium text-ink-muted">Season</span>
+                          <select
+                            value={seasonId ?? ""}
+                            onChange={(event) => setSeasonId(event.target.value ? Number(event.target.value) : null)}
+                            disabled={seasons.length === 0}
+                            className="h-8 rounded-md border border-line bg-raised px-2 text-[12.5px] focus:border-focus focus:outline-none disabled:text-ink-subtle"
+                          >
+                            {seasons.length === 0 && <option value="">No seasons on this farm</option>}
+                            {seasons.map((season) => (
+                              <option key={season.id} value={season.id}>
+                                {season.name}
+                                {season.status === "active" ? " (active)" : ""}
+                              </option>
+                            ))}
+                          </select>
+                          <span className="text-xs text-ink-subtle">
+                            {seasons.length === 0
+                              ? "Crops are planted per season. Add a season first, or the fields are imported without crops."
+                              : "Matched crops are planned on the new fields in this season."}
+                          </span>
+                        </label>
+                        <label className="flex items-start gap-2 text-[12.5px]">
+                          <input
+                            type="checkbox"
+                            checked={createMissingCrops}
+                            onChange={(event) => setCreateMissingCrops(event.target.checked)}
+                            className="mt-0.5 accent-[var(--color-accent)]"
+                          />
+                          <span>
+                            Create crops for unknown codes
+                            <span className="block text-xs text-ink-subtle">
+                              Added as category &quot;other&quot; measured in tonnes; you can change both later.
+                            </span>
+                          </span>
+                        </label>
+                        {createMissingCrops && (
+                          <AttributeSelect
+                            label="Crop name property"
+                            hint="Names the new crops. Without one, the code is used as the name."
+                            value={cropNameAttribute}
+                            onChange={setCropNameAttribute}
+                            attributes={attributes}
+                            none="Use the code as the name"
+                          />
+                        )}
+                      </>
+                    )}
+                  </div>
+                </details>
               </>
             )}
 
@@ -370,6 +498,17 @@ function ReviewStep({
                 ))}
               </ul>
             )}
+            {assignsCrops && unknownCodes.length > 0 && (
+              <p className="flex gap-2 rounded-md border border-line bg-head px-3 py-2 text-[12.5px] text-ink-muted">
+                <WarningIcon />
+                <span>
+                  No crop has the {unknownCodes.length === 1 ? "code" : "codes"}{" "}
+                  <span className="font-mono text-[11.5px]">{unknownCodes.slice(0, 6).join(", ")}</span>
+                  {unknownCodes.length > 6 && ` and ${unknownCodes.length - 6} more`}. Those fields are imported without a crop, or
+                  turn on creating crops in Advanced settings.
+                </span>
+              </p>
+            )}
           </div>
 
           <div className="min-h-0 flex-1 overflow-y-auto">
@@ -378,6 +517,7 @@ function ReviewStep({
                 <tr className="[&>th]:h-8 [&>th]:border-b [&>th]:border-line [&>th]:bg-head [&>th]:px-2.5 [&>th]:text-left [&>th]:text-[11.5px] [&>th]:font-medium [&>th]:text-ink-subtle">
                   <th scope="col">Name</th>
                   <th scope="col">Code</th>
+                  {assignsCrops && <th scope="col">Crop</th>}
                   <th scope="col" className="!text-right">
                     Area (ha)
                   </th>
@@ -409,6 +549,11 @@ function ReviewStep({
                         </button>
                       </td>
                       <td className={`${cell} font-mono text-[11.5px] text-ink-muted`}>{row.code ?? "—"}</td>
+                      {assignsCrops && (
+                        <td className={cell}>
+                          <CropCell crop={row.crop} />
+                        </td>
+                      )}
                       <td className={`${cell} text-right tabular-nums`}>{formatHectares(row.area)}</td>
                     </tr>
                   );
@@ -525,6 +670,63 @@ function TemplateInput({
       </div>
     </div>
   );
+}
+
+function AttributeSelect({
+  label,
+  hint,
+  value,
+  onChange,
+  attributes,
+  none,
+}: {
+  label: string;
+  hint: string;
+  value: string;
+  onChange: (value: string) => void;
+  attributes: string[];
+  none: string;
+}) {
+  return (
+    <label className="flex flex-col gap-1.5">
+      <span className="text-[12.5px] font-medium text-ink-muted">{label}</span>
+      <select
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        className="h-8 rounded-md border border-line bg-raised px-2 font-mono text-[12px] focus:border-focus focus:outline-none"
+      >
+        <option value="">{none}</option>
+        {attributes.map((attribute) => (
+          <option key={attribute} value={attribute}>
+            {attribute}
+          </option>
+        ))}
+      </select>
+      <span className="text-xs text-ink-subtle">{hint}</span>
+    </label>
+  );
+}
+
+function CropCell({ crop }: { crop: CropMatch }) {
+  if (!crop) return <span className="text-ink-subtle">—</span>;
+  if (crop.kind === "existing") return <span>{crop.name}</span>;
+  if (crop.kind === "new")
+    return (
+      <span className="flex items-center gap-1.5">
+        <span className="inline-flex h-[18px] items-center rounded bg-accent-soft px-1.5 text-[11px] font-medium text-accent-soft-ink">New</span>
+        {crop.name}
+      </span>
+    );
+  return (
+    <span className="flex items-center gap-1.5 text-ink-subtle" title="No crop on this farm has this code">
+      <span className="font-mono text-[11.5px]">{crop.code}</span>
+      <span className="inline-flex h-[18px] items-center rounded bg-neutral-soft px-1.5 text-[11px] font-medium text-neutral-ink">Unknown</span>
+    </span>
+  );
+}
+
+function latest(seasons: Season[]) {
+  return seasons.toSorted((a, b) => b.starts_on.localeCompare(a.starts_on))[0];
 }
 
 function WarningIcon({ size = 14 }: { size?: number }) {

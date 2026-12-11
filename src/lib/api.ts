@@ -25,6 +25,14 @@ export type Season = {
   status: "planned" | "active" | "closed";
 };
 
+export type Crop = {
+  id: number;
+  name: string;
+  code: string | null;
+  category: string;
+  default_yield_unit: string;
+};
+
 export type Boundary =
   | { type: "Polygon"; coordinates: number[][][] }
   | { type: "MultiPolygon"; coordinates: number[][][][] };

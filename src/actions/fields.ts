@@ -52,23 +52,40 @@ export async function deleteField(farmId: number, fieldId: number): Promise<Save
   refresh();
 }
 
-export type CommitImportResult = { ok: true; count: number } | { ok: false; message: string };
+export type CommitImportInput = {
+  nameTemplate: string | null;
+  codeTemplate: string | null;
+  /** Attribute holding a crop code matched against the farm's crop codes; null skips crops. */
+  cropCodeAttribute: string | null;
+  cropNameAttribute: string | null;
+  createMissingCrops: boolean;
+  seasonId: number | null;
+};
 
-export async function commitImport(
-  farmId: number,
-  importId: number,
-  nameTemplate: string | null,
-  codeTemplate: string | null,
-): Promise<CommitImportResult> {
+export type CropSummary = { assigned: number; created: string[]; unmatched: string[] };
+
+export type CommitImportResult = { ok: true; count: number; crops: CropSummary } | { ok: false; message: string };
+
+export async function commitImport(farmId: number, importId: number, input: CommitImportInput): Promise<CommitImportResult> {
   const token = await requireToken();
   try {
-    const result = await api<{ field_ids: number[] }>(`/farms/${farmId}/shapefile-imports/${importId}/commit`, {
-      method: "POST",
-      token,
-      body: { name_template: nameTemplate, code_template: codeTemplate },
-    });
+    const result = await api<{ field_ids: number[]; crops: CropSummary }>(
+      `/farms/${farmId}/shapefile-imports/${importId}/commit`,
+      {
+        method: "POST",
+        token,
+        body: {
+          name_template: input.nameTemplate,
+          code_template: input.codeTemplate,
+          crop_code_attribute: input.cropCodeAttribute,
+          crop_name_attribute: input.cropNameAttribute,
+          create_missing_crops: input.createMissingCrops,
+          season_id: input.seasonId,
+        },
+      },
+    );
     refresh();
-    return { ok: true, count: result.field_ids.length };
+    return { ok: true, count: result.field_ids.length, crops: result.crops };
   } catch (error) {
     if (!(error instanceof ApiError)) throw error;
     if (error.status === 401) redirect("/login");

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
-import { api, apiAll, type Farm, type Field, type FieldMap, type Season } from "@/lib/api";
+import { api, apiAll, type Crop, type Farm, type Field, type FieldMap, type Season } from "@/lib/api";
 import { currentUser } from "@/lib/session";
 
 import { FieldsWorkspace } from "./fields-workspace";
@@ -24,17 +24,20 @@ async function Workspace() {
   const farmId = user.current_farm_id;
   if (!farmId) return <NoFarm />;
 
-  const [farm, fields, map, seasons] = await Promise.all([
+  const [farm, fields, map, seasons, farmCrops] = await Promise.all([
     api<Farm>(`/farms/${farmId}`, { token }),
     apiAll<Field>(`/farms/${farmId}/fields`, token),
     api<FieldMap>(`/farms/${farmId}/fields.geojson`, { token }),
     apiAll<Season>(`/farms/${farmId}/seasons`, token),
+    apiAll<Crop>(`/farms/${farmId}/crops`, token),
   ]);
   const crops = new Map(map.features.map((feature) => [feature.id, feature.properties.crop]));
 
   return (
     <FieldsWorkspace
       farm={farm}
+      seasons={seasons}
+      crops={farmCrops}
       season={seasons.find((season) => season.status === "active")?.name ?? null}
       user={{ name: user.name, email: user.email }}
       fields={fields.map((field) => ({ ...field, crop: crops.get(field.id) ?? null }))}

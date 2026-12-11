@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { logout } from "@/actions/auth";
 import { formatHectares, MapView, type FeatureId, type MapLayer } from "@/features/gis";
-import { FIELD_STATUSES, type Farm, type FieldStatus } from "@/lib/api";
+import { FIELD_STATUSES, type Crop, type Farm, type FieldStatus, type Season } from "@/lib/api";
 
 import { FieldEditor } from "./field-editor";
 import { ImportDialog } from "./import-dialog";
@@ -14,11 +14,15 @@ type Editing = number | "new" | null;
 
 export function FieldsWorkspace({
   farm,
+  seasons,
+  crops,
   season,
   user,
   fields,
 }: {
   farm: Farm;
+  seasons: Season[];
+  crops: Crop[];
   season: string | null;
   user: { name: string; email: string };
   fields: WorkspaceField[];
@@ -76,7 +80,7 @@ export function FieldsWorkspace({
         <span className="text-ink-muted">Fields</span>
         <span className="flex-1" />
         <span
-          title={`${user.name} Â· ${user.email}`}
+          title={`${user.name} · ${user.email}`}
           className="flex size-7 items-center justify-center rounded-full bg-accent-soft text-[11px] font-semibold text-accent-soft-ink"
         >
           {initials(user.name)}
@@ -162,6 +166,7 @@ export function FieldsWorkspace({
           <div className={view === "split" ? "grid min-h-[480px] flex-1 gap-4 xl:grid-cols-2" : "contents"}>
             <FieldsTable
               fields={visible}
+              season={season}
               total={totalArea(visible)}
               empty={fields.length === 0}
               selectedId={typeof editing === "number" ? editing : null}
@@ -198,10 +203,17 @@ export function FieldsWorkspace({
         <ImportDialog
           farmId={farm.id}
           fields={fields}
+          seasons={seasons}
+          crops={crops}
           onClose={() => setImporting(false)}
-          onImported={(n) => {
+          onImported={({ count, crops: summary }) => {
             setEditing(null);
-            setToast(`Import finished Â· ${n} ${n === 1 ? "field" : "fields"} added`);
+            const parts = [`Import finished · ${count} ${count === 1 ? "field" : "fields"} added`];
+            if (summary.assigned > 0) parts.push(`${summary.assigned} with a crop`);
+            if (summary.created.length > 0)
+              parts.push(`${summary.created.length} new ${summary.created.length === 1 ? "crop" : "crops"}`);
+            if (summary.unmatched.length > 0) parts.push(`unknown crop codes: ${summary.unmatched.join(", ")}`);
+            setToast(parts.join(" · "));
           }}
         />
       )}
@@ -234,6 +246,7 @@ function Toast({ message, onDismiss }: { message: string; onDismiss: () => void 
 
 function FieldsTable({
   fields,
+  season,
   total,
   empty,
   selectedId,
@@ -242,6 +255,7 @@ function FieldsTable({
   onImport,
 }: {
   fields: WorkspaceField[];
+  season: string | null;
   total: number;
   empty: boolean;
   selectedId: number | null;
@@ -324,8 +338,21 @@ function FieldsTable({
                     {field.name}
                   </button>
                 </td>
-                <td className={`${cell} font-mono text-[11.5px] text-ink-muted`}>{field.code ?? "â€”"}</td>
-                <td className={`${cell} text-ink-muted`}>{field.crop ?? "â€”"}</td>
+                <td className={`${cell} font-mono text-[11.5px] text-ink-muted`}>{field.code ?? "—"}</td>
+                <td className={`${cell} text-ink-muted`}>
+                  {field.crop ?? (
+                    <span
+                      className="text-ink-subtle italic"
+                      title={
+                        season
+                          ? `No crop is planned on this field for season ${season}.`
+                          : "Crops are tracked per season. Add an active season to see them here."
+                      }
+                    >
+                      {season ? "No crop planned" : "No active season"}
+                    </span>
+                  )}
+                </td>
                 <td className={`${cell} text-right tabular-nums`}>{formatHectares(field.area_hectares)}</td>
                 <td className={cell}>
                   <span className={`inline-flex h-5 items-center rounded px-1.5 text-[11.5px] font-medium ${STATUS_BADGES[field.status]}`}>
