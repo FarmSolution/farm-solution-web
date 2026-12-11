@@ -383,8 +383,12 @@ function ReviewStep({
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-        <section aria-label="Parcels" className="flex min-h-0 flex-col border-line md:w-[440px] md:flex-none md:border-r">
-          <div className="flex flex-col gap-3 border-b border-line p-4">
+        {/* One scroll area for settings and parcels, so opening Advanced settings can't push the list out of reach. */}
+        <section
+          aria-label="Parcels"
+          className="flex min-h-0 flex-col overflow-y-auto border-line max-md:max-h-[55%] md:w-[440px] md:flex-none md:border-r"
+        >
+          <div className="flex flex-none flex-col gap-3 border-b border-line p-4">
             <p className="text-ink-muted">
               <span className="font-medium text-ink">{preview.original_filename}</span> · {preview.feature_count}{" "}
               {preview.feature_count === 1 ? "parcel" : "parcels"} · {formatHectares(totalArea)} ha ·{" "}
@@ -494,7 +498,7 @@ function ReviewStep({
             )}
           </div>
 
-          <div className="min-h-0 flex-1 overflow-y-auto">
+          <div className="flex-none">
             <table className="w-full border-separate border-spacing-0 text-[12.5px]">
               <thead className="sticky top-0 z-10">
                 <tr className="[&>th]:h-8 [&>th]:border-b [&>th]:border-line [&>th]:bg-head [&>th]:px-2.5 [&>th]:text-left [&>th]:text-[11.5px] [&>th]:font-medium [&>th]:text-ink-subtle">
