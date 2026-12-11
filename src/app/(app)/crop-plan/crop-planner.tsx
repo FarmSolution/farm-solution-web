@@ -175,7 +175,8 @@ export function CropPlanner({
 
   return (
     <main className="flex min-w-0 flex-1 flex-col">
-      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-auto px-6 pt-5 pb-6">
+      {/* Children must not shrink: the table should grow and scroll this column, not be clipped to it. */}
+      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-auto px-6 pt-5 pb-6 *:shrink-0">
         <header className="flex flex-wrap items-center gap-3">
           <h1 className="text-xl leading-[26px] font-semibold tracking-[-0.01em]">
             Crop plan · {season.name}
@@ -290,7 +291,7 @@ export function CropPlanner({
               )}
             </div>
 
-            <div className="overflow-hidden rounded-lg border border-line bg-raised">
+            <div className="overflow-x-auto rounded-lg border border-line bg-raised">
               <table className="w-full text-[12.5px]">
                 <thead className="bg-head text-left text-[11.5px] text-ink-muted">
                   <tr className="h-8 border-b border-line">
