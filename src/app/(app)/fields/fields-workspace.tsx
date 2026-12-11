@@ -89,7 +89,8 @@ export function FieldsWorkspace({
       </header>
 
       <div className="flex min-h-0 flex-1">
-        <main className="flex min-w-0 flex-1 flex-col gap-4 overflow-auto px-6 pt-5 pb-6">
+        {/* Children must not shrink: a long table should scroll this column, not squash the tiles above it. */}
+        <main className="flex min-w-0 flex-1 flex-col gap-4 overflow-auto px-6 pt-5 pb-6 *:shrink-0">
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-xl leading-[26px] font-semibold tracking-[-0.01em]">Fields</h1>
             <Segmented
@@ -281,7 +282,7 @@ function FieldsTable({
   const cell = "h-[34px] border-b border-line-soft px-2.5 whitespace-nowrap";
 
   return (
-    <div className="overflow-x-auto">
+    <div className="shrink-0 overflow-x-auto">
       <table className="w-full min-w-[720px] border-separate border-spacing-0 overflow-clip rounded-lg border border-line bg-raised text-[12.5px]">
         <thead>
           <tr className="[&>th]:h-8 [&>th]:border-b [&>th]:border-line [&>th]:bg-head [&>th]:px-2.5 [&>th]:text-left [&>th]:text-[11.5px] [&>th]:font-medium [&>th]:whitespace-nowrap [&>th]:text-ink-subtle">
