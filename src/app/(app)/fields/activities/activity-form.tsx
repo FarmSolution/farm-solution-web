@@ -492,14 +492,22 @@ export function ActivityForm({
           </Field>
           <Field label="Machine" error={errors.machine?.[0]}>
             {(id) => (
-              <input
-                id={id}
-                value={draft.machine ?? ""}
-                onChange={(e) => set("machine", e.target.value)}
-                placeholder="Tractor + implement"
-                maxLength={255}
-                className={INPUT}
-              />
+              <>
+                <input
+                  id={id}
+                  value={draft.machine ?? ""}
+                  onChange={(e) => set("machine", e.target.value)}
+                  placeholder="Pick or type a machine"
+                  maxLength={255}
+                  list={`${id}-machines`}
+                  className={INPUT}
+                />
+                <datalist id={`${id}-machines`}>
+                  {context?.machines.map((name) => (
+                    <option key={name} value={name} />
+                  ))}
+                </datalist>
+              </>
             )}
           </Field>
         </div>

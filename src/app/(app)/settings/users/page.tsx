@@ -1,7 +1,12 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
-import { currentFarm, farmInvitations, farmMembers } from "@/lib/workspace";
+import {
+  currentFarm,
+  farmInvitations,
+  farmMachines,
+  farmMembers,
+} from "@/lib/workspace";
 
 import { UserDirectory } from "./user-directory";
 
@@ -18,10 +23,11 @@ export default function UsersSettingsPage() {
 }
 
 async function Users() {
-  const [{ user, farm }, members, invitations] = await Promise.all([
+  const [{ user, farm }, members, invitations, machines] = await Promise.all([
     currentFarm(),
     farmMembers(),
     farmInvitations(),
+    farmMachines(),
   ]);
   const me = members.find((member) => member.user_id === user.id);
 
@@ -32,6 +38,11 @@ async function Users() {
       myUserId={user.id}
       members={members}
       invitations={invitations}
+      machines={machines.map((machine) => ({
+        id: machine.id,
+        name: machine.name,
+        operatorIds: machine.operator_ids,
+      }))}
     />
   );
 }

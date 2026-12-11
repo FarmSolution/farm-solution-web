@@ -53,12 +53,14 @@ export function UserDirectory({
   myUserId,
   members,
   invitations,
+  machines,
 }: {
   farm: { id: number; timezone: string };
   myRole: FarmRole;
   myUserId: number;
   members: Member[];
   invitations: Invitation[];
+  machines: { id: number; name: string; operatorIds: number[] }[];
 }) {
   const people = useMemo(
     () => peopleOf(members, invitations),
@@ -310,6 +312,15 @@ export function UserDirectory({
           key={selected.key}
           farm={farm}
           person={selected}
+          usualMachines={
+            selected.kind === "member"
+              ? machines
+                  .filter((machine) =>
+                    machine.operatorIds.includes(selected.member.user_id),
+                  )
+                  .map((machine) => machine.name)
+              : []
+          }
           myRole={myRole}
           isMe={
             selected.kind === "member" && selected.member.user_id === myUserId

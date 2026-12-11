@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useTransition, type ReactNode } from "react";
 
 import {
@@ -30,12 +31,15 @@ type Draft = { role: FarmRole; web: boolean; app: boolean };
 export function UserPanel({
   farm,
   person,
+  usualMachines,
   myRole,
   isMe,
   onDone,
 }: {
   farm: { id: number; timezone: string };
   person: Person;
+  /** Machines this person usually drives; the app suggests them first. */
+  usualMachines: string[];
   myRole: FarmRole;
   isMe: boolean;
   /** Reports what happened; `gone` when the person left the list. */
@@ -228,6 +232,41 @@ export function UserPanel({
             </p>
           )}
         </section>
+
+        {person.kind === "member" && (
+          <section className="flex flex-col gap-2">
+            <div className="flex items-center">
+              <span className={`${LABEL} flex-1`}>
+                Usual machines{" "}
+                <span className="font-normal text-ink-subtle">
+                  · suggested first in the app
+                </span>
+              </span>
+              <Link
+                href="/settings/machinery"
+                className="text-xs text-accent hover:text-accent-link-hover"
+              >
+                Machinery
+              </Link>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {usualMachines.length === 0 ? (
+                <span className="text-[12.5px] text-ink-subtle">
+                  None yet. Pick their machines under Machinery.
+                </span>
+              ) : (
+                usualMachines.map((name) => (
+                  <span
+                    key={name}
+                    className="flex h-[26px] items-center rounded bg-track px-[9px] text-[12.5px]"
+                  >
+                    {name}
+                  </span>
+                ))
+              )}
+            </div>
+          </section>
+        )}
 
         {person.kind === "member" && person.devices.length > 0 && (
           <section className="flex flex-col gap-2">

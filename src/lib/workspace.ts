@@ -9,6 +9,7 @@ import {
   type Crop,
   type Farm,
   type Invitation,
+  type MachineSummary,
   type Member,
   type Season,
 } from "@/lib/api";
@@ -66,4 +67,13 @@ export const farmInvitations = cache(async () => {
     if (error instanceof ApiError && error.status === 403) return [];
     throw error;
   }
+});
+
+/** The farm's machines, with work totals for the season the pages show. */
+export const farmMachines = cache(async () => {
+  const { token, farm, viewedSeason } = await currentFarm();
+  const season = viewedSeason ? `?season_id=${viewedSeason.id}` : "";
+  return api<MachineSummary[]>(`/farms/${farm.id}/machines${season}`, {
+    token,
+  });
 });

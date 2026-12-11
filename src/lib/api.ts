@@ -151,6 +151,7 @@ export type FieldEvent = {
   cut_number: number | null;
   operator: string | null;
   machine: string | null;
+  machine_id: number | null;
 };
 
 /** What one activity produced; recorded through `/events/{event}/yield`. */
@@ -268,6 +269,83 @@ export type Invitation = {
   expires_at: string;
   created_at: string;
   updated_at: string;
+};
+
+export const MACHINE_TYPES = [
+  "tractor",
+  "combine",
+  "sprayer",
+  "seed_drill",
+  "spreader",
+  "tillage",
+  "baler",
+  "trailer",
+  "loader",
+  "vehicle",
+] as const;
+export type MachineType = (typeof MACHINE_TYPES)[number];
+export type MachineStatus =
+  | "available"
+  | "in_use"
+  | "service_due"
+  | "out_of_service";
+
+export type Machine = {
+  id: number;
+  farm_id: number;
+  name: string;
+  machine_type: MachineType;
+  make: string | null;
+  model: string | null;
+  year: number | null;
+  registration: string | null;
+  serial_number: string | null;
+  meter_reading: number | null;
+  power_hp: number | null;
+  /** Decimals arrive as strings. */
+  working_width_m: string | null;
+  capacity_l: number | null;
+  service_interval: number | null;
+  last_service_reading: number | null;
+  last_serviced_on: string | null;
+  inspection_expires_on: string | null;
+  insurance_expires_on: string | null;
+  out_of_service_at: string | null;
+  out_of_service_note: string | null;
+  in_app: boolean;
+  notes: string | null;
+  updated_at: string;
+};
+
+/** A machine with what the farm's records say about it right now. */
+export type MachineSummary = Machine & {
+  meter_unit: "h" | "km" | null;
+  status: MachineStatus;
+  service_left: number | null;
+  in_use: {
+    field_event_id: number;
+    field_id: number;
+    field_name: string;
+    operator: string | null;
+    since: string;
+  } | null;
+  partner_ids: number[];
+  operator_ids: number[];
+  season: {
+    season_id: number | null;
+    hours: string;
+    operations: number;
+    hectares: string;
+  };
+};
+
+export type MachineService = {
+  id: number;
+  machine_id: number;
+  performed_on: string;
+  reading: number | null;
+  notes: string | null;
+  created_at: string;
 };
 
 export type InvitationSummary = {

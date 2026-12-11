@@ -12,6 +12,7 @@ import {
   type FieldErrors,
   type FieldEvent,
   type FieldSeasonRow,
+  type MachineSummary,
   type Season,
   type YieldRecord,
   type YieldUnit,
@@ -122,6 +123,8 @@ export type YieldContext = {
   seasons: Season[];
   fieldSeasons: FieldSeasonRow[];
   crops: Crop[];
+  /** Names of the machines operators may pick: shown in the app and in service. */
+  machines: string[];
 };
 
 export async function yieldContext(
@@ -129,15 +132,23 @@ export async function yieldContext(
   fieldId: number,
 ): Promise<YieldContext> {
   const token = await requireToken();
-  const [seasons, fieldSeasons, crops] = await Promise.all([
+  const [seasons, fieldSeasons, crops, machines] = await Promise.all([
     apiAll<Season>(`/farms/${farmId}/seasons`, token),
     apiAll<FieldSeasonRow>(
       `/farms/${farmId}/fields/${fieldId}/field-seasons`,
       token,
     ),
     apiAll<Crop>(`/farms/${farmId}/crops`, token),
+    api<MachineSummary[]>(`/farms/${farmId}/machines`, { token }),
   ]);
-  return { seasons, fieldSeasons, crops };
+  return {
+    seasons,
+    fieldSeasons,
+    crops,
+    machines: machines
+      .filter((machine) => machine.in_app && !machine.out_of_service_at)
+      .map((machine) => machine.name),
+  };
 }
 
 export type YieldInput = {
