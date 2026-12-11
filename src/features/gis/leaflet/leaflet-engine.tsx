@@ -10,7 +10,7 @@ import { useEffect, useRef } from "react";
 import type { Boundary } from "@/lib/api";
 
 import { BASEMAPS } from "../basemaps";
-import { fromPolygons, polygons } from "../geometry";
+import { fromPolygons, polygons, withoutRepeatedPoints } from "../geometry";
 import type { BasemapId, DrawTool, FeatureId, MapController, MapFeature, MapLayer } from "../types";
 import "./gis.css";
 
@@ -99,7 +99,8 @@ export default function LeafletEngine(props: LeafletEngineProps) {
       const parts = draft
         .getLayers()
         .filter((layer): layer is L.Polygon => layer instanceof L.Polygon && map.hasLayer(layer))
-        .flatMap((layer) => polygons(layer.toGeoJSON().geometry as Boundary));
+        // Full precision: toGeoJSON() rounds to 6 decimals (~10 cm), which merges close APIA vertices.
+        .flatMap((layer) => polygons(layer.toGeoJSON(false).geometry as Boundary));
       const geometry = fromPolygons(parts);
       s.lastEmitted = geometry;
       latest.current.draft?.change(geometry);
@@ -204,7 +205,7 @@ export default function LeafletEngine(props: LeafletEngineProps) {
     if (draftGeometry === undefined || draftGeometry === s.lastEmitted) return;
     s.draft.clearLayers();
     for (const rings of draftGeometry ? polygons(draftGeometry) : []) {
-      const polygon = L.polygon(L.GeoJSON.coordsToLatLngs(rings, 1) as L.LatLng[][], DRAFT_STYLE);
+      const polygon = L.polygon(L.GeoJSON.coordsToLatLngs(rings.map(withoutRepeatedPoints), 1) as L.LatLng[][], DRAFT_STYLE);
       s.draft.addLayer(polygon);
       s.track(polygon);
     }

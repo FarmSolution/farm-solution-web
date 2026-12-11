@@ -12,6 +12,14 @@ export function fromPolygons(parts: number[][][][]): Boundary | null {
   return parts.length === 1 ? { type: "Polygon", coordinates: parts[0] } : { type: "MultiPolygon", coordinates: parts };
 }
 
+/**
+ * Drops a vertex that repeats the one before it. Editing tools read the zero-length edge as the
+ * outline crossing itself, and refuse every vertex move on it.
+ */
+export function withoutRepeatedPoints(ring: number[][]) {
+  return ring.filter((point, i) => i === 0 || point[0] !== ring[i - 1][0] || point[1] !== ring[i - 1][1]);
+}
+
 function ringArea(ring: number[][]) {
   let area = 0;
   for (let i = 0; i < ring.length; i++) {
