@@ -5,7 +5,6 @@ import {
   currentFarm,
   farmCrops,
   farmInvitations,
-  farmMachines,
   farmMembers,
 } from "@/lib/workspace";
 
@@ -27,13 +26,11 @@ async function SettingsFrame({ children }: { children: ReactNode }) {
     crops,
     members,
     invitations,
-    machines,
   ] = await Promise.all([
     currentFarm(),
     farmCrops(),
     farmMembers(),
     farmInvitations(),
-    farmMachines(),
   ]);
 
   return (
@@ -47,7 +44,6 @@ async function SettingsFrame({ children }: { children: ReactNode }) {
       <SettingsNav
         seasons={seasons.length}
         crops={crops.filter((crop) => !crop.archived).length}
-        machines={machines.length}
         users={
           members.filter((member) => !member.deactivated_at).length +
           invitations.length

@@ -7,12 +7,10 @@ export function SettingsNav({
   seasons,
   crops,
   users,
-  machines,
 }: {
   seasons: number;
   crops: number;
   users: number;
-  machines: number;
 }) {
   const pathname = usePathname();
 
@@ -45,12 +43,6 @@ export function SettingsNav({
         label="Crop types"
         count={crops}
         current={pathname.startsWith("/settings/crops")}
-      />
-      <NavLink
-        href="/settings/machinery"
-        label="Machinery"
-        count={machines}
-        current={pathname.startsWith("/settings/machinery")}
       />
     </aside>
   );

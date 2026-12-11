@@ -243,7 +243,7 @@ export function UserPanel({
                 </span>
               </span>
               <Link
-                href="/settings/machinery"
+                href="/machinery"
                 className="text-xs text-accent hover:text-accent-link-hover"
               >
                 Machinery
