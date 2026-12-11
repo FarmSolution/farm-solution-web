@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { farmEvents } from "@/actions/events";
 import type { FieldEvent, Season } from "@/lib/api";
@@ -24,6 +24,8 @@ type Scale = "season" | "month";
 const NAME_WIDTH = 200;
 const DAY_WIDTH: Record<Scale, number> = { season: 3.2, month: 34 };
 const LANE_HEIGHT = 20;
+/** The sticky month or day header above the rows. */
+const HEADER_HEIGHT = 32;
 const MONTHS = [
   "Jan",
   "Feb",
@@ -46,6 +48,8 @@ export function FieldTimeline({
   activeSeason,
   version,
   onOpen,
+  selectedId = null,
+  onSelectField,
   className = "min-h-[420px] rounded-lg border border-line",
 }: {
   farmId: number;
@@ -55,12 +59,16 @@ export function FieldTimeline({
   /** Bumped when activities change elsewhere, to load the window again. */
   version: number;
   onOpen: (fieldId: number, eventId: number) => void;
+  /** The field picked elsewhere: its row is highlighted and scrolled into view. */
+  selectedId?: number | null;
+  onSelectField?: (fieldId: number) => void;
   /** Size and frame; the map page docks it without a border. */
   className?: string;
 }) {
   const [scale, setScale] = useState<Scale>("season");
   const [offset, setOffset] = useState(0);
   const [today] = useState(todayIso);
+  const scroller = useRef<HTMLDivElement>(null);
   const { from, to, label } = useMemo(
     () => timelineWindow(scale, offset, today, activeSeason, seasons),
     [scale, offset, today, activeSeason, seasons],
@@ -81,6 +89,21 @@ export function FieldTimeline({
     };
   }, [farmId, from, to, key]);
   const events = loaded.key === key ? loaded.events : undefined;
+
+  // Row heights change as activities load, so measure again once they are in.
+  useEffect(() => {
+    const box = scroller.current;
+    const row =
+      selectedId === null
+        ? null
+        : box?.querySelector<HTMLElement>(`[data-field-id="${selectedId}"]`);
+    if (!box || !row) return;
+    const top = row.offsetTop - HEADER_HEIGHT;
+    const bottom = row.offsetTop + row.offsetHeight;
+    if (top < box.scrollTop || bottom > box.scrollTop + box.clientHeight) {
+      box.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+    }
+  }, [selectedId, events, fields]);
 
   const byField = useMemo(() => {
     const grouped = new Map<number, FieldEvent[]>();
@@ -179,7 +202,7 @@ export function FieldTimeline({
         </div>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-auto">
+      <div ref={scroller} className="min-h-0 flex-1 overflow-auto">
         <div className="relative" style={{ width: NAME_WIDTH + trackWidth }}>
           <div className="sticky top-0 z-20 flex h-8 border-b border-line bg-head">
             <div
@@ -215,10 +238,15 @@ export function FieldTimeline({
             return (
               <div
                 key={field.id}
-                className="flex border-b border-line-soft last:border-b-0"
+                data-field-id={field.id}
+                aria-current={field.id === selectedId || undefined}
+                className="group/row flex border-b border-line-soft last:border-b-0 aria-[current]:bg-selected"
               >
-                <div
-                  className="sticky left-0 z-10 flex flex-none flex-col justify-center border-r border-line bg-raised px-3 py-1.5"
+                <button
+                  type="button"
+                  onClick={() => onSelectField?.(field.id)}
+                  disabled={!onSelectField}
+                  className="sticky left-0 z-10 flex flex-none flex-col justify-center border-r border-l-2 border-r-line border-l-transparent bg-raised px-3 py-1.5 text-left enabled:cursor-pointer enabled:hover:bg-hover group-aria-[current]/row:border-l-accent group-aria-[current]/row:bg-selected"
                   style={{ width: NAME_WIDTH }}
                 >
                   <span className="truncate text-[12.5px] font-medium">
@@ -227,7 +255,7 @@ export function FieldTimeline({
                   <span className="truncate text-[11px] text-ink-subtle">
                     {[field.code, field.crop].filter(Boolean).join(" · ")}
                   </span>
-                </div>
+                </button>
                 <div
                   className="relative"
                   style={{

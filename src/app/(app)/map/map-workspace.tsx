@@ -442,6 +442,8 @@ export function MapWorkspace({
               onOpen={(fieldId, eventId) =>
                 select(fieldId, "activities", eventId)
               }
+              selectedId={selectedId}
+              onSelectField={select}
               className="h-[260px] border-t border-line"
             />
           )}
