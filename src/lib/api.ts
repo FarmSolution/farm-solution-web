@@ -22,8 +22,14 @@ export type Season = {
   name: string;
   starts_on: string;
   ends_on: string;
-  status: "planned" | "active" | "closed";
+  status: SeasonStatus;
+  notes: string | null;
 };
+
+export const SEASON_STATUSES = ["planned", "active", "closed"] as const;
+export type SeasonStatus = (typeof SEASON_STATUSES)[number];
+
+export type SeasonUsage = { season_id: number; fields: number; hectares: string; crops: number };
 
 export const CROP_CATEGORIES = [
   "cereal",

@@ -51,7 +51,15 @@ export function AppShell({
           </svg>
         </span>
         <span className="font-semibold">{farm}</span>
-        {season && <span className="text-ink-subtle">Season {season}</span>}
+        {season ? (
+          <Link href="/settings/seasons" className="text-ink-subtle hover:text-ink">
+            Season {season}
+          </Link>
+        ) : (
+          <Link href="/settings/seasons" className="text-warning-ink underline-offset-2 hover:underline">
+            No active season
+          </Link>
+        )}
         <span className="text-line-strong">/</span>
         <span className="text-ink-muted">{section === "fields" ? "Fields" : "Settings"}</span>
         <span className="flex-1" />

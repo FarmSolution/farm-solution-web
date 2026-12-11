@@ -7,6 +7,7 @@ import { formatHectares, MapView, type MapLayer } from "@/features/gis";
 import type { Crop, Season, ShapefileImport } from "@/lib/api";
 import { attributeText, placeholder, renderTemplate } from "@/lib/attribute-template";
 
+import { SeasonPicker } from "./season-picker";
 import type { WorkspaceField } from "./types";
 
 // The coordinate systems the API can convert from (src/crs.rs in farm-solution-api).
@@ -426,28 +427,7 @@ function ReviewStep({
                     />
                     {cropCodeAttribute && (
                       <>
-                        <label className="flex flex-col gap-1.5">
-                          <span className="text-[12.5px] font-medium text-ink-muted">Season</span>
-                          <select
-                            value={seasonId ?? ""}
-                            onChange={(event) => setSeasonId(event.target.value ? Number(event.target.value) : null)}
-                            disabled={seasons.length === 0}
-                            className="h-8 rounded-md border border-line bg-raised px-2 text-[12.5px] focus:border-focus focus:outline-none disabled:text-ink-subtle"
-                          >
-                            {seasons.length === 0 && <option value="">No seasons on this farm</option>}
-                            {seasons.map((season) => (
-                              <option key={season.id} value={season.id}>
-                                {season.name}
-                                {season.status === "active" ? " (active)" : ""}
-                              </option>
-                            ))}
-                          </select>
-                          <span className="text-xs text-ink-subtle">
-                            {seasons.length === 0
-                              ? "Crops are planted per season. Add a season first, or the fields are imported without crops."
-                              : "Matched crops are planned on the new fields in this season."}
-                          </span>
-                        </label>
+                        <SeasonPicker farmId={farmId} seasons={seasons} value={seasonId} onChange={setSeasonId} />
                         <label className="flex items-start gap-2 text-[12.5px]">
                           <input
                             type="checkbox"
