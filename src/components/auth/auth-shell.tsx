@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 
+import { ThemeSwitcher } from "@/components/theme-switcher";
+
 export function AuthShell({
   headerAction,
   aside,
@@ -16,6 +18,7 @@ export function AuthShell({
           <Logo />
           <span className="text-[15px] font-semibold tracking-[-0.01em]">FarmSolution</span>
           <span className="flex-1" />
+          <ThemeSwitcher />
           {headerAction}
         </header>
 

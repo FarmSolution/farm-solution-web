@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Fields" };
 
 export default function FieldsPage() {
   return (
-    <div className="theme-light flex min-h-screen flex-1 flex-col">
+    <div className="flex min-h-screen flex-1 flex-col">
       <Suspense fallback={<p className="m-auto text-ink-subtle">Loading your fields…</p>}>
         <Workspace />
       </Suspense>

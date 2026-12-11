@@ -57,7 +57,7 @@ export function ImportDialog({
       ref={dialog}
       onClose={onClose}
       aria-labelledby="import-title"
-      className="theme-light m-auto flex h-[min(820px,calc(100vh-32px))] w-[min(1180px,calc(100vw-32px))] max-w-none flex-col overflow-hidden rounded-xl border border-line bg-raised p-0 text-[13px] text-ink shadow-[0_24px_64px_rgba(26,32,38,0.28)] backdrop:bg-[rgba(26,32,38,0.45)]"
+      className="m-auto flex h-[min(820px,calc(100vh-32px))] w-[min(1180px,calc(100vw-32px))] max-w-none flex-col overflow-hidden rounded-xl border border-line bg-raised p-0 text-[13px] text-ink shadow-[0_24px_64px_rgba(26,32,38,0.28)] backdrop:bg-[rgba(26,32,38,0.45)]"
     >
       <header className="flex h-12 flex-none items-center gap-3 border-b border-line px-4">
         <h2 id="import-title" className="text-[15px] font-semibold">
@@ -464,7 +464,7 @@ function ReviewStep({
             )}
 
             {(preview.warnings.length > 0 || duplicates > 0) && (
-              <ul className="flex flex-col gap-1.5 rounded-md border border-[#EBD3A8] bg-warning-soft px-3 py-2 text-[12.5px] text-warning-ink">
+              <ul className="flex flex-col gap-1.5 rounded-md border border-warning-line bg-warning-soft px-3 py-2 text-[12.5px] text-warning-ink">
                 {duplicates > 0 && (
                   <li className="flex gap-2">
                     <WarningIcon />

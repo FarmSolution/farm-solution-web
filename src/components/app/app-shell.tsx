@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { logout } from "@/actions/auth";
+import { ThemeSwitcher } from "@/components/theme-switcher";
 
 type Section = "fields" | "settings";
 
@@ -63,6 +64,7 @@ export function AppShell({
         <span className="text-line-strong">/</span>
         <span className="text-ink-muted">{section === "fields" ? "Fields" : "Settings"}</span>
         <span className="flex-1" />
+        <ThemeSwitcher />
         <span
           title={`${user.name} · ${user.email}`}
           className="flex size-7 items-center justify-center rounded-full bg-accent-soft text-[11px] font-semibold text-accent-soft-ink"

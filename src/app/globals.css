@@ -27,14 +27,20 @@
   --color-selected: #26303a;
   --color-accent-soft: #26332d;
   --color-accent-soft-ink: #a9c79a;
+  --color-warning-line: #5c4b2e;
   --color-warning-soft: #3a3226;
   --color-warning-ink: #d5a85e;
   --color-neutral-soft: #2c3742;
   --color-neutral-ink: #b4bec7;
 }
 
-/* The fields workspace follows the light theme artboard; the same tokens, light values. */
-.theme-light {
+/* Dark is the default; the light theme gives the same tokens light values. data-theme is set in <head>. */
+:root {
+  color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
   --color-canvas: #f3f4f1;
   --color-raised: #ffffff;
   --color-sunken: #ffffff;
@@ -53,8 +59,10 @@
   --color-focus: #2d6ba3;
   --color-danger: #b3473b;
   --color-danger-ink: #9c3a2f;
-  --color-danger-bg: #fbeceA;
+  --color-danger-bg: #fbecea;
   --color-danger-line: #efc4be;
+  --color-warning: #b07d1f;
+  --color-warning-line: #ebd3a8;
   --color-warning-soft: #f6ebd6;
   --color-warning-ink: #7a520c;
   --color-neutral-soft: #e9ece7;
@@ -62,8 +70,8 @@
   --color-track: #e9ece7;
   --color-hover: #f6f8f4;
   --color-selected: #eef3ea;
-  background: var(--color-canvas);
-  color: var(--color-ink);
+  --color-disabled-ink: #9aa49c;
+  --color-accent-link-hover: #3b5e2e;
 }
 
 @theme inline {

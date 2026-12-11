@@ -8,11 +8,11 @@ import { ErrorAlert, Field, inputClass, PasswordInput, SubmitButton } from "@/co
 const MIN_PASSWORD = 8;
 
 const strengths = [
-  { color: "#3A4754", label: "At least 8 characters" },
-  { color: "#D9776B", label: "Weak · add letters, numbers and a symbol" },
-  { color: "#D5A85E", label: "Fair · add a number or symbol" },
-  { color: "#D5A85E", label: "Good · add a symbol or more length" },
-  { color: "#8BAE79", label: "Strong password" },
+  { color: "var(--color-line-strong)", label: "At least 8 characters" },
+  { color: "var(--color-danger)", label: "Weak · add letters, numbers and a symbol" },
+  { color: "var(--color-warning)", label: "Fair · add a number or symbol" },
+  { color: "var(--color-warning)", label: "Good · add a symbol or more length" },
+  { color: "var(--color-accent)", label: "Strong password" },
 ];
 
 function passwordScore(password: string) {
@@ -110,7 +110,7 @@ export function RegisterForm() {
         <Field
           label="Password"
           error={error("password")}
-          hint={<span className="text-xs" style={{ color: score === 0 ? "#8D9AA6" : strength.color }}>{strength.label}</span>}
+          hint={<span className="text-xs" style={{ color: score === 0 ? "var(--color-ink-subtle)" : strength.color }}>{strength.label}</span>}
         >
           <PasswordInput
             {...bind("password")}
@@ -124,7 +124,7 @@ export function RegisterForm() {
               <span
                 key={bar}
                 className="h-[3px] rounded-sm"
-                style={{ background: bar <= score ? strength.color : "#2C3742" }}
+                style={{ background: bar <= score ? strength.color : "var(--color-track)" }}
               />
             ))}
           </span>
