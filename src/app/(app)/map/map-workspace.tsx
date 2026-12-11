@@ -38,13 +38,14 @@ type CropGroup = {
 export function MapWorkspace({
   farm,
   seasons,
-  activeSeason,
+  season,
   crops,
   fields,
 }: {
   farm: Farm;
   seasons: Season[];
-  activeSeason: Season | null;
+  /** The season picked in the header: crops, timeline and summaries follow it. */
+  season: Season | null;
   crops: Crop[];
   fields: MapField[];
 }) {
@@ -343,9 +344,7 @@ export function MapWorkspace({
             <div className="pointer-events-auto absolute bottom-9 left-2 z-[1000] w-[220px] rounded-lg border border-[#2B3540] bg-[rgba(23,29,35,0.92)] py-1.5 text-xs text-[#E4E9ED]">
               <div className="flex h-6 items-center px-3 text-[11px] font-medium text-[#8D9AA6]">
                 <span className="flex-1">
-                  {activeSeason
-                    ? `Crop · ${activeSeason.name}`
-                    : "Crop · no active season"}
+                  {season ? `Crop · ${season.name}` : "Crop · no season"}
                 </span>
                 <span>ha</span>
               </div>
@@ -437,7 +436,8 @@ export function MapWorkspace({
               farmId={farm.id}
               fields={timelineFields}
               seasons={seasons}
-              activeSeason={activeSeason}
+              key={season?.id ?? "none"}
+              season={season}
               version={eventsVersion}
               onOpen={(fieldId, eventId) =>
                 select(fieldId, "activities", eventId)
@@ -456,9 +456,7 @@ export function MapWorkspace({
           farmId={farm.id}
           field={editingField}
           neighbours={fields.filter((field) => field.id !== editing)}
-          season={
-            activeSeason && { id: activeSeason.id, name: activeSeason.name }
-          }
+          season={season && { id: season.id, name: season.name }}
           onActivitiesChanged={reloadTimeline}
           onSaved={(id) => {
             setEditing(id);
@@ -472,7 +470,8 @@ export function MapWorkspace({
           farmId={farm.id}
           field={selected}
           color={colorOf(selected)}
-          season={activeSeason}
+          season={season}
+          seasons={seasons}
           initialTab={inspector.tab}
           openEventId={inspector.eventId}
           onNewActivity={() => select(selected.id, "activities", "new")}

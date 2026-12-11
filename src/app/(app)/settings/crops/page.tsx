@@ -10,7 +10,9 @@ export const metadata: Metadata = { title: "Crop types" };
 
 export default function CropsSettingsPage() {
   return (
-    <Suspense fallback={<p className="m-auto text-ink-subtle">Loading crop types…</p>}>
+    <Suspense
+      fallback={<p className="m-auto text-ink-subtle">Loading crop types…</p>}
+    >
       <Catalogue />
     </Suspense>
   );
@@ -18,7 +20,10 @@ export default function CropsSettingsPage() {
 
 async function Catalogue() {
   const { token, farm } = await currentFarm();
-  const [crops, usage] = await Promise.all([farmCrops(), api<CropUsages>(`/farms/${farm.id}/crop-usage`, { token })]);
+  const [crops, usage] = await Promise.all([
+    farmCrops(),
+    api<CropUsages>(`/farms/${farm.id}/crop-usage`, { token }),
+  ]);
 
   return <CropCatalogue farmId={farm.id} crops={crops} usage={usage} />;
 }

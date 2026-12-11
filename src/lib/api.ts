@@ -29,7 +29,12 @@ export type Season = {
 export const SEASON_STATUSES = ["planned", "active", "closed"] as const;
 export type SeasonStatus = (typeof SEASON_STATUSES)[number];
 
-export type SeasonUsage = { season_id: number; fields: number; hectares: string; crops: number };
+export type SeasonUsage = {
+  season_id: number;
+  fields: number;
+  hectares: string;
+  crops: number;
+};
 
 export const CROP_CATEGORIES = [
   "cereal",
@@ -71,8 +76,16 @@ export type Crop = {
   updated_at: string;
 };
 
-export type CropUsage = { crop_id: number; fields: number; hectares: string; seasons: number };
-export type CropUsages = { season: { id: number; name: string } | null; crops: CropUsage[] };
+export type CropUsage = {
+  crop_id: number;
+  fields: number;
+  hectares: string;
+  seasons: number;
+};
+export type CropUsages = {
+  season: { id: number; name: string } | null;
+  crops: CropUsage[];
+};
 
 export type Boundary =
   | { type: "Polygon"; coordinates: number[][][] }
@@ -139,8 +152,58 @@ export type FieldEvent = {
   machine: string | null;
 };
 
+/** What one activity produced; recorded through `/events/{event}/yield`. */
+export type YieldRecord = {
+  id: number;
+  field_id: number;
+  field_season_id: number;
+  season_id: number;
+  field_event_id: number | null;
+  recorded_on: string;
+  quantity: string;
+  unit: YieldUnit;
+  moisture_percent: string | null;
+  area_hectares: string;
+  notes: string | null;
+};
+
+/** A field's crop in one season. */
+export type FieldSeasonRow = {
+  id: number;
+  field_id: number;
+  season_id: number;
+  crop_id: number | null;
+  sequence: number;
+};
+
+/** One season of a field's record, from `/fields/{field}/performance`. */
+export type SeasonPerformance = {
+  season_id: number;
+  season_name: string;
+  starts_on: string;
+  ends_on: string;
+  crops: string[];
+  cuts: { cut_number: number | null; occurred_at: string }[];
+  baling_count: number;
+  harvest_count: number;
+  yields: {
+    unit: YieldUnit;
+    quantity: string;
+    quantity_per_hectare: string | null;
+  }[];
+  changes_versus_previous: { unit: YieldUnit; percent: string }[];
+};
+
+export type FieldPerformance = {
+  field_id: number;
+  seasons: SeasonPerformance[];
+};
+
 export type FieldMap = {
-  features: { id: number; properties: { crop: string | null; crop_id: number | null } }[];
+  features: {
+    id: number;
+    properties: { crop: string | null; crop_id: number | null };
+  }[];
 };
 
 export type ImportFeature = {
@@ -186,12 +249,15 @@ export class ApiError extends Error {
 }
 
 type Options = {
-  method?: "GET" | "POST" | "PATCH" | "DELETE";
+  method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   body?: unknown;
   token?: string;
 };
 
-export async function api<T>(path: string, { method = "GET", body, token }: Options = {}): Promise<T> {
+export async function api<T>(
+  path: string,
+  { method = "GET", body, token }: Options = {},
+): Promise<T> {
   const headers: Record<string, string> = { Accept: "application/json" };
   if (body !== undefined) headers["Content-Type"] = "application/json";
   if (token) headers.Authorization = `Bearer ${token}`;
@@ -205,7 +271,10 @@ export async function api<T>(path: string, { method = "GET", body, token }: Opti
       cache: "no-store",
     });
   } catch {
-    throw new ApiError(0, "We couldn't reach FarmSolution. Check your connection and try again.");
+    throw new ApiError(
+      0,
+      "We couldn't reach FarmSolution. Check your connection and try again.",
+    );
   }
 
   if (response.status === 204) return undefined as T;

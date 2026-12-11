@@ -2,12 +2,25 @@
 
 import { useId, useState, useTransition, type ReactNode } from "react";
 
-import { deleteEvent, saveEvent, type EventInput } from "@/actions/events";
+import {
+  deleteEvent,
+  planCrop,
+  saveEvent,
+  saveEventYield,
+  type EventInput,
+  type YieldContext,
+} from "@/actions/events";
 import {
   EVENT_TYPES,
+  YIELD_UNITS,
+  type Crop,
   type EventType,
   type FieldErrors,
   type FieldEvent,
+  type FieldSeasonRow,
+  type Season,
+  type YieldRecord,
+  type YieldUnit,
 } from "@/lib/api";
 
 import {
@@ -17,39 +30,92 @@ import {
   startDay,
   todayIso,
   trimDecimal,
+  YIELD_UNIT_LABELS,
 } from "./activity-types";
 
 type Draft = Omit<EventInput, "cut_number"> & { cut_number: string };
 
+/** `unit: null` follows the default for the operation and crop until one is picked. */
+type YieldDraft = {
+  quantity: string;
+  unit: YieldUnit | null;
+  moisture: string;
+};
+
 const INPUT =
-  "h-8 w-full min-w-0 rounded-md border border-line bg-raised px-2.5 text-[13px] text-ink focus:border-focus focus:ring-3 focus:ring-focus/20 focus:outline-none";
+  "h-8 w-full min-w-0 rounded-md border border-line bg-raised px-2.5 text-[13px] text-ink focus:border-focus focus:ring-3 focus:ring-focus/20 focus:outline-none disabled:opacity-60";
 
 export function ActivityForm({
   farmId,
   fieldId,
+  fieldHectares,
   event,
+  record,
+  context,
+  completing = false,
+  onStored,
+  onCropPlanned,
   onSaved,
   onDeleted,
   onCancel,
 }: {
   farmId: number;
   fieldId: number;
+  /** For the per-hectare hint next to a yield. */
+  fieldHectares?: number;
   event: FieldEvent | null;
-  onSaved: (event: FieldEvent) => void;
+  /** The yield already recorded for this activity. */
+  record: YieldRecord | null;
+  context: YieldContext | null;
+  /** Opened from "Record yield" on a planned activity: start it as done. */
+  completing?: boolean;
+  /** The activity is saved but the form stays open, e.g. while its yield is corrected. */
+  onStored: (event: FieldEvent) => void;
+  onCropPlanned: (row: FieldSeasonRow) => void;
+  onSaved: (event: FieldEvent, record: YieldRecord | null) => void;
   onDeleted: (id: number) => void;
   onCancel: () => void;
 }) {
-  const [draft, setDraft] = useState<Draft>(() => toDraft(event));
+  const [draft, setDraft] = useState<Draft>(() => ({
+    ...toDraft(event),
+    ...(completing ? { status: "done" as const } : {}),
+  }));
+  const [yieldDraft, setYieldDraft] = useState<YieldDraft>(() => ({
+    quantity: record ? trimDecimal(record.quantity) : "",
+    unit: record?.unit ?? null,
+    moisture: record?.moisture_percent
+      ? trimDecimal(record.moisture_percent)
+      : "",
+  }));
+  const [cropChoice, setCropChoice] = useState("");
+  // Once the activity is created, saving again updates it instead of creating another.
+  const [stored, setStored] = useState<FieldEvent | null>(event);
+  const [currentRecord, setCurrentRecord] = useState(record);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [message, setMessage] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [pending, startTransition] = useTransition();
   const type = ACTIVITY_TYPES[draft.event_type];
 
+  const season =
+    context && draft.starts_on
+      ? seasonOn(context.seasons, draft.starts_on)
+      : null;
+  const fieldSeason =
+    context && season ? cropRow(context.fieldSeasons, season.id) : null;
+  const crop = fieldSeason?.crop_id
+    ? (context?.crops.find((c) => c.id === fieldSeason.crop_id) ?? null)
+    : null;
+  const defaultUnit: YieldUnit =
+    type.yields === "bale" ? "bale" : (crop?.default_yield_unit ?? "t");
+  const unit = yieldDraft.unit ?? defaultUnit;
+  const recordsYield = Boolean(type.yields) && draft.status === "done";
+  const quantity = yieldDraft.quantity.trim().replace(",", ".");
+
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) =>
     setDraft((current) => ({ ...current, [key]: value }));
 
-  const changeType = (next: EventType) =>
+  const changeType = (next: EventType) => {
     setDraft((current) => ({
       ...current,
       event_type: next,
@@ -60,6 +126,10 @@ export function ActivityForm({
           ? (ACTIVITY_TYPES[next].unit ?? "")
           : current.unit,
     }));
+    // Bales and tonnes are different measures: a new kind of work starts from its own default.
+    if (ACTIVITY_TYPES[next].yields !== type.yields)
+      setYieldDraft((current) => ({ ...current, unit: null }));
+  };
 
   const changeStart = (starts_on: string) =>
     setDraft((current) => ({
@@ -80,8 +150,55 @@ export function ActivityForm({
   const save = () =>
     startTransition(async () => {
       setMessage(null);
+      setErrors({});
+      const wantsYield = recordsYield && quantity !== "";
+      let record = currentRecord;
+
+      if (wantsYield && !fieldSeason) {
+        if (!season) {
+          setErrors({
+            yield_quantity: [
+              "No season covers this date. Add one in Settings → Seasons first.",
+            ],
+          });
+          return;
+        }
+        if (!cropChoice) {
+          setErrors({
+            crop: [
+              `Pick the crop grown here in ${season.name}; the yield counts against it.`,
+            ],
+          });
+          return;
+        }
+        const planned = await planCrop(
+          farmId,
+          fieldId,
+          season.id,
+          Number(cropChoice),
+        );
+        if (!planned.ok) {
+          setMessage(planned.message);
+          return;
+        }
+        onCropPlanned(planned.fieldSeason);
+      }
+
+      // A plan has no yield yet, and other kinds of work have none: drop it before the API refuses.
+      if (record && stored && !recordsYield) {
+        const removed = await saveEventYield(farmId, fieldId, stored.id, null);
+        if (!removed.ok) {
+          setMessage(
+            removed.message ?? "The yield couldn't be removed. Try again.",
+          );
+          return;
+        }
+        record = null;
+        setCurrentRecord(null);
+      }
+
       const text = (value: string | null) => value?.trim() || null;
-      const result = await saveEvent(farmId, fieldId, event?.id ?? null, {
+      const result = await saveEvent(farmId, fieldId, stored?.id ?? null, {
         ...draft,
         ends_on: draft.ends_on || null,
         title: text(draft.title),
@@ -94,26 +211,61 @@ export function ActivityForm({
         machine: text(draft.machine),
         notes: text(draft.notes),
       });
-      if (result.ok) onSaved(result.event);
-      else {
+      if (!result.ok) {
         setErrors(result.errors ?? {});
         setMessage(
           result.errors
             ? null
             : (result.message ?? "The activity couldn't be saved. Try again."),
         );
+        return;
       }
+      setStored(result.event);
+
+      if (recordsYield && (wantsYield || record)) {
+        const saved = await saveEventYield(
+          farmId,
+          fieldId,
+          result.event.id,
+          wantsYield
+            ? {
+                quantity,
+                unit,
+                moisture_percent:
+                  yieldDraft.moisture.trim().replace(",", ".") || null,
+              }
+            : null,
+        );
+        if (!saved.ok) {
+          onStored(result.event);
+          const yieldErrors = Object.fromEntries(
+            Object.entries(saved.errors ?? {}).map(([key, value]) => [
+              `yield_${key}`,
+              value,
+            ]),
+          );
+          setErrors(yieldErrors);
+          setMessage(
+            saved.errors
+              ? "The activity is saved, but its yield isn't. Check the yield and save again."
+              : (saved.message ?? "The yield couldn't be saved. Try again."),
+          );
+          return;
+        }
+        record = saved.record;
+      }
+      onSaved(result.event, record);
     });
 
   const remove = () =>
-    event &&
+    stored &&
     startTransition(async () => {
-      const result = await deleteEvent(farmId, fieldId, event.id);
+      const result = await deleteEvent(farmId, fieldId, stored.id);
       if (result && !result.ok)
         setMessage(
           result.message ?? "The activity couldn't be deleted. Try again.",
         );
-      else onDeleted(event.id);
+      else onDeleted(stored.id);
     });
 
   return (
@@ -146,7 +298,7 @@ export function ActivityForm({
             </svg>
           </button>
           <h3 className="text-[14px] font-semibold">
-            {event ? "Edit activity" : "New activity"}
+            {stored ? "Edit activity" : "New activity"}
           </h3>
         </div>
 
@@ -245,45 +397,66 @@ export function ActivityForm({
           </Field>
         </div>
 
-        <div className="grid grid-cols-[minmax(0,1fr)_96px_80px] gap-3">
-          <Field
-            label="Product"
-            hint="seed, fertiliser, spray…"
-            error={errors.product?.[0]}
-          >
-            {(id) => (
-              <input
-                id={id}
-                value={draft.product ?? ""}
-                onChange={(e) => set("product", e.target.value)}
-                maxLength={255}
-                className={INPUT}
-              />
-            )}
-          </Field>
-          <Field label="Rate" error={errors.quantity?.[0]}>
-            {(id) => (
-              <input
-                id={id}
-                inputMode="decimal"
-                value={draft.quantity ?? ""}
-                onChange={(e) => set("quantity", e.target.value)}
-                className={`${INPUT} tabular-nums`}
-              />
-            )}
-          </Field>
-          <Field label="Unit" error={errors.unit?.[0]}>
-            {(id) => (
-              <input
-                id={id}
-                value={draft.unit ?? ""}
-                onChange={(e) => set("unit", e.target.value)}
-                maxLength={32}
-                className={INPUT}
-              />
-            )}
-          </Field>
-        </div>
+        {type.yields ? (
+          <YieldSection
+            kind={type.yields}
+            recordsYield={recordsYield}
+            draft={yieldDraft}
+            unit={unit}
+            onChange={(patch) =>
+              setYieldDraft((current) => ({ ...current, ...patch }))
+            }
+            season={season}
+            crop={crop}
+            hasCrop={Boolean(fieldSeason)}
+            crops={context?.crops ?? []}
+            cropChoice={cropChoice}
+            onCropChoice={setCropChoice}
+            fieldHectares={fieldHectares}
+            errors={errors}
+            loading={!context}
+          />
+        ) : (
+          <div className="grid grid-cols-[minmax(0,1fr)_96px_80px] gap-3">
+            <Field
+              label="Product"
+              hint="seed, fertiliser, spray…"
+              error={errors.product?.[0]}
+            >
+              {(id) => (
+                <input
+                  id={id}
+                  value={draft.product ?? ""}
+                  onChange={(e) => set("product", e.target.value)}
+                  maxLength={255}
+                  className={INPUT}
+                />
+              )}
+            </Field>
+            <Field label="Rate" error={errors.quantity?.[0]}>
+              {(id) => (
+                <input
+                  id={id}
+                  inputMode="decimal"
+                  value={draft.quantity ?? ""}
+                  onChange={(e) => set("quantity", e.target.value)}
+                  className={`${INPUT} tabular-nums`}
+                />
+              )}
+            </Field>
+            <Field label="Unit" error={errors.unit?.[0]}>
+              {(id) => (
+                <input
+                  id={id}
+                  value={draft.unit ?? ""}
+                  onChange={(e) => set("unit", e.target.value)}
+                  maxLength={32}
+                  className={INPUT}
+                />
+              )}
+            </Field>
+          </div>
+        )}
 
         {type.cuts && (
           <Field
@@ -354,11 +527,13 @@ export function ActivityForm({
       </div>
 
       <div className="flex flex-none items-center gap-2 border-t border-line px-4 py-3">
-        {event &&
+        {stored &&
           (confirming ? (
             <>
               <span className="text-[12.5px] text-danger-ink">
-                Delete this activity?
+                {currentRecord
+                  ? "Delete this activity and its yield?"
+                  : "Delete this activity?"}
               </span>
               <button
                 type="button"
@@ -400,7 +575,7 @@ export function ActivityForm({
         >
           {pending
             ? "Saving…"
-            : event
+            : stored
               ? "Save activity"
               : draft.status === "planned"
                 ? "Plan activity"
@@ -408,6 +583,170 @@ export function ActivityForm({
         </button>
       </div>
     </form>
+  );
+}
+
+function YieldSection({
+  kind,
+  recordsYield,
+  draft,
+  unit,
+  onChange,
+  season,
+  crop,
+  hasCrop,
+  crops,
+  cropChoice,
+  onCropChoice,
+  fieldHectares,
+  errors,
+  loading,
+}: {
+  kind: "bale" | "crop";
+  recordsYield: boolean;
+  draft: YieldDraft;
+  unit: YieldUnit;
+  onChange: (patch: Partial<YieldDraft>) => void;
+  season: Season | null;
+  crop: Crop | null;
+  hasCrop: boolean;
+  crops: Crop[];
+  cropChoice: string;
+  onCropChoice: (id: string) => void;
+  fieldHectares?: number;
+  errors: FieldErrors;
+  loading: boolean;
+}) {
+  const perHectare =
+    fieldHectares && Number(draft.quantity.replace(",", ".")) > 0
+      ? Number(draft.quantity.replace(",", ".")) / fieldHectares
+      : null;
+
+  return (
+    <section
+      aria-label="Yield"
+      className="flex flex-col gap-2.5 rounded-lg border border-line bg-canvas p-3"
+    >
+      <div className="flex items-baseline gap-2">
+        <h4 className="text-[12.5px] font-semibold">
+          {kind === "bale" ? "Bales made" : "Harvested yield"}
+        </h4>
+        <span className="min-w-0 flex-1 truncate text-right text-xs text-ink-subtle">
+          {loading
+            ? "Loading…"
+            : !season
+              ? "No season covers this date"
+              : crop
+                ? `Counts towards ${crop.name} · ${season.name}`
+                : hasCrop
+                  ? `Counts towards ${season.name}`
+                  : `No crop planned in ${season.name}`}
+        </span>
+      </div>
+
+      {!recordsYield ? (
+        <p className="text-[12.5px] text-ink-subtle">
+          Record the yield once the work is done.
+        </p>
+      ) : (
+        <>
+          <div
+            className={`grid gap-3 ${unit === "t" || unit === "kg" ? "grid-cols-[minmax(0,1fr)_88px_88px]" : "grid-cols-[minmax(0,1fr)_88px]"}`}
+          >
+            <Field
+              label={kind === "bale" ? "Bales" : "Quantity"}
+              hint={
+                perHectare
+                  ? `≈ ${perHectare.toFixed(perHectare < 10 ? 2 : 1)} ${YIELD_UNIT_LABELS[unit]}/ha`
+                  : "optional"
+              }
+              error={errors.yield_quantity?.[0]}
+            >
+              {(id) => (
+                <input
+                  id={id}
+                  inputMode="decimal"
+                  value={draft.quantity}
+                  onChange={(e) => onChange({ quantity: e.target.value })}
+                  placeholder={kind === "bale" ? "e.g. 120" : "e.g. 5.8"}
+                  disabled={!season}
+                  className={`${INPUT} tabular-nums`}
+                />
+              )}
+            </Field>
+            <Field label="Unit" error={errors.yield_unit?.[0]}>
+              {(id) => (
+                <select
+                  id={id}
+                  value={unit}
+                  onChange={(e) =>
+                    onChange({ unit: e.target.value as YieldUnit })
+                  }
+                  disabled={!season}
+                  className={INPUT}
+                >
+                  {YIELD_UNITS.map((value) => (
+                    <option key={value} value={value}>
+                      {YIELD_UNIT_LABELS[value]}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </Field>
+            {(unit === "t" || unit === "kg") && (
+              <Field
+                label="Moisture"
+                hint="%"
+                error={errors.yield_moisture_percent?.[0]}
+              >
+                {(id) => (
+                  <input
+                    id={id}
+                    inputMode="decimal"
+                    value={draft.moisture}
+                    onChange={(e) => onChange({ moisture: e.target.value })}
+                    disabled={!season}
+                    className={`${INPUT} tabular-nums`}
+                  />
+                )}
+              </Field>
+            )}
+          </div>
+
+          {season && !hasCrop && !loading && (
+            <Field
+              label={`Crop in ${season.name}`}
+              hint="the yield counts against it"
+              error={errors.crop?.[0]}
+            >
+              {(id) => (
+                <select
+                  id={id}
+                  value={cropChoice}
+                  onChange={(e) => onCropChoice(e.target.value)}
+                  className={INPUT}
+                >
+                  <option value="">Pick the crop grown here…</option>
+                  {crops
+                    .filter((option) => !option.archived)
+                    .map((option) => (
+                      <option key={option.id} value={option.id}>
+                        {option.name}
+                      </option>
+                    ))}
+                </select>
+              )}
+            </Field>
+          )}
+          {!season && !loading && (
+            <p className="text-xs text-warning-ink">
+              Add a season that covers this date in Settings → Seasons to record
+              its yield.
+            </p>
+          )}
+        </>
+      )}
+    </section>
   );
 }
 
@@ -432,6 +771,26 @@ function Field({
       {children(id)}
       {error && <span className="text-xs text-danger-ink">{error}</span>}
     </div>
+  );
+}
+
+/** The season the API files a day under: the active one when seasons overlap, else the latest. */
+function seasonOn(seasons: Season[], day: string) {
+  const covering = seasons.filter(
+    (season) => season.starts_on <= day && season.ends_on >= day,
+  );
+  return (
+    covering.find((season) => season.status === "active") ??
+    covering.sort((a, b) => b.starts_on.localeCompare(a.starts_on))[0] ??
+    null
+  );
+}
+
+function cropRow(rows: FieldSeasonRow[], seasonId: number) {
+  return (
+    rows
+      .filter((row) => row.season_id === seasonId)
+      .sort((a, b) => a.sequence - b.sequence)[0] ?? null
   );
 }
 

@@ -13,6 +13,7 @@ import {
   type Season,
 } from "@/lib/api";
 import { currentUser } from "@/lib/session";
+import { viewedSeasonOf } from "@/lib/workspace";
 
 import { MapWorkspace } from "./map-workspace";
 
@@ -36,30 +37,33 @@ async function Workspace() {
   // The fields page walks a new user through creating their farm.
   if (!farmId) redirect("/fields");
 
-  const [farm, fields, map, seasons, crops] = await Promise.all([
+  const [farm, fields, seasons, crops] = await Promise.all([
     api<Farm>(`/farms/${farmId}`, { token }),
     apiAll<Field>(`/farms/${farmId}/fields`, token),
-    api<FieldMap>(`/farms/${farmId}/fields.geojson`, { token }),
     apiAll<Season>(`/farms/${farmId}/seasons`, token),
     apiAll<Crop>(`/farms/${farmId}/crops`, token),
   ]);
+  const season = await viewedSeasonOf(seasons);
+  const map = await api<FieldMap>(
+    `/farms/${farmId}/fields.geojson${season ? `?season=${season.id}` : ""}`,
+    { token },
+  );
   const planted = new Map(
     map.features.map((feature) => [feature.id, feature.properties]),
   );
-  const activeSeason =
-    seasons.find((season) => season.status === "active") ?? null;
 
   return (
     <AppShell
       farm={farm.name}
-      season={activeSeason?.name ?? null}
+      seasons={seasons}
+      viewedSeason={season}
       user={{ name: user.name, email: user.email }}
       section="map"
     >
       <MapWorkspace
         farm={farm}
         seasons={seasons}
-        activeSeason={activeSeason}
+        season={season}
         crops={crops}
         fields={fields.map((field) => ({
           ...field,

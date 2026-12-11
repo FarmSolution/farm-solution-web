@@ -2,14 +2,23 @@
 
 import { redirect } from "next/navigation";
 
-import { api, ApiError, type Farm, type FieldErrors, type IssuedToken } from "@/lib/api";
+import {
+  api,
+  ApiError,
+  type Farm,
+  type FieldErrors,
+  type IssuedToken,
+} from "@/lib/api";
 import { endSession, sessionToken, startSession } from "@/lib/session";
 
 const DEVICE_NAME = "web";
 
 export type LoginState = { message: string } | undefined;
 
-export async function login(_: LoginState, formData: FormData): Promise<LoginState> {
+export async function login(
+  _: LoginState,
+  formData: FormData,
+): Promise<LoginState> {
   let issued: IssuedToken;
   try {
     issued = await api<IssuedToken>("/login", {
@@ -29,9 +38,13 @@ export async function login(_: LoginState, formData: FormData): Promise<LoginSta
   redirect("/map");
 }
 
-export type RegisterState = { message?: string; errors?: FieldErrors } | undefined;
+export type RegisterState =
+  { message?: string; errors?: FieldErrors } | undefined;
 
-export async function register(_: RegisterState, formData: FormData): Promise<RegisterState> {
+export async function register(
+  _: RegisterState,
+  formData: FormData,
+): Promise<RegisterState> {
   const firstName = text(formData, "first_name");
   const lastName = text(formData, "last_name");
   const farmName = text(formData, "farm_name");
@@ -44,7 +57,8 @@ export async function register(_: RegisterState, formData: FormData): Promise<Re
   if (password !== formData.get("password_confirmation")) {
     errors.password_confirmation = ["The passwords don't match."];
   }
-  if (formData.get("terms") !== "on") errors.terms = ["Accept the terms to continue."];
+  if (formData.get("terms") !== "on")
+    errors.terms = ["Accept the terms to continue."];
   if (Object.keys(errors).length > 0) return { errors };
 
   let issued: IssuedToken;
@@ -60,7 +74,9 @@ export async function register(_: RegisterState, formData: FormData): Promise<Re
     });
   } catch (error) {
     if (!(error instanceof ApiError)) throw error;
-    return error.status === 422 ? { errors: error.errors } : { message: error.firstError() };
+    return error.status === 422
+      ? { errors: error.errors }
+      : { message: error.firstError() };
   }
 
   await startSession(issued.token, true);

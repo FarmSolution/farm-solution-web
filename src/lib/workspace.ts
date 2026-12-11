@@ -1,3 +1,4 @@
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 
@@ -13,9 +14,29 @@ export const currentFarm = cache(async () => {
     api<Farm>(`/farms/${user.current_farm_id}`, { token }),
     apiAll<Season>(`/farms/${user.current_farm_id}/seasons`, token),
   ]);
-  const activeSeason = seasons.find((season) => season.status === "active") ?? null;
-  return { user, token, farm, seasons, activeSeason };
+  const activeSeason =
+    seasons.find((season) => season.status === "active") ?? null;
+  const viewedSeason = await viewedSeasonOf(seasons);
+  return { user, token, farm, seasons, activeSeason, viewedSeason };
 });
+
+export const VIEWED_SEASON_COOKIE = "viewed_season";
+
+/**
+ * The season the pages show: the one picked in the header's switcher, so a planned or closed
+ * season can be compared with the current one. Falls back to the active season, then the latest.
+ */
+export async function viewedSeasonOf(
+  seasons: Season[],
+): Promise<Season | null> {
+  const picked = Number((await cookies()).get(VIEWED_SEASON_COOKIE)?.value);
+  return (
+    seasons.find((season) => season.id === picked) ??
+    seasons.find((season) => season.status === "active") ??
+    [...seasons].sort((a, b) => b.starts_on.localeCompare(a.starts_on))[0] ??
+    null
+  );
+}
 
 export const farmCrops = cache(async () => {
   const { token, farm } = await currentFarm();

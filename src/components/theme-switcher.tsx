@@ -2,7 +2,11 @@
 
 import type { ReactNode } from "react";
 
-import { setThemePreference, useThemePreference, type ThemePreference } from "@/lib/theme";
+import {
+  setThemePreference,
+  useThemePreference,
+  type ThemePreference,
+} from "@/lib/theme";
 
 const OPTIONS: { value: ThemePreference; label: string; icon: ReactNode }[] = [
   {
@@ -36,7 +40,11 @@ export function ThemeSwitcher() {
   const preference = useThemePreference();
 
   return (
-    <div role="radiogroup" aria-label="Theme" className="flex items-center rounded-md border border-line p-0.5">
+    <div
+      role="radiogroup"
+      aria-label="Theme"
+      className="flex items-center rounded-md border border-line p-0.5"
+    >
       {OPTIONS.map((option) => {
         const checked = preference === option.value;
         return (
@@ -49,10 +57,22 @@ export function ThemeSwitcher() {
             title={option.label}
             onClick={() => setThemePreference(option.value)}
             className={`grid size-6 cursor-pointer place-items-center rounded ${
-              checked ? "bg-selected text-ink" : "text-ink-subtle hover:text-ink"
+              checked
+                ? "bg-selected text-ink"
+                : "text-ink-subtle hover:text-ink"
             }`}
           >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
               {option.icon}
             </svg>
           </button>

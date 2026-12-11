@@ -34,7 +34,8 @@ export function FieldsWorkspace({
   farm: Farm;
   seasons: Season[];
   crops: Crop[];
-  season: string | null;
+  /** The season picked in the header. */
+  season: Season | null;
   fields: WorkspaceField[];
 }) {
   const [view, setView] = useState<"table" | "split" | "timeline">("table");
@@ -73,7 +74,6 @@ export function FieldsWorkspace({
     typeof editing === "number"
       ? (fields.find((field) => field.id === editing) ?? null)
       : null;
-  const activeSeason = seasons.find((s) => s.status === "active") ?? null;
   const edit = useCallback(
     (
       next: Editing,
@@ -228,7 +228,8 @@ export function FieldsWorkspace({
             farmId={farm.id}
             fields={visible}
             seasons={seasons}
-            activeSeason={activeSeason}
+            key={season?.id ?? "none"}
+            season={season}
             version={eventsVersion}
             onOpen={(fieldId, eventId) => edit(fieldId, "activities", eventId)}
           />
@@ -242,7 +243,7 @@ export function FieldsWorkspace({
           >
             <FieldsTable
               fields={visible}
-              season={season}
+              season={season?.name ?? null}
               total={totalArea(visible)}
               empty={fields.length === 0}
               selectedId={typeof editing === "number" ? editing : null}
@@ -270,9 +271,7 @@ export function FieldsWorkspace({
           farmId={farm.id}
           field={editingField}
           neighbours={fields.filter((field) => field.id !== editing)}
-          season={
-            activeSeason && { id: activeSeason.id, name: activeSeason.name }
-          }
+          season={season && { id: season.id, name: season.name }}
           initialTab={opening.tab}
           openEventId={opening.eventId}
           onActivitiesChanged={reloadTimeline}

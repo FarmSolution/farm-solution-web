@@ -12,24 +12,39 @@ import { CATEGORY_LABELS, cropColor, SEASON_LABELS } from "./crop-labels";
 type Tab = "active" | "archived" | "all";
 type Selection = number | "new" | null;
 
-export function CropCatalogue({ farmId, crops, usage }: { farmId: number; crops: Crop[]; usage: CropUsages }) {
+export function CropCatalogue({
+  farmId,
+  crops,
+  usage,
+}: {
+  farmId: number;
+  crops: Crop[];
+  usage: CropUsages;
+}) {
   const [tab, setTab] = useState<Tab>("active");
   const [category, setCategory] = useState<CropCategory | "all">("all");
   const [query, setQuery] = useState("");
-  const [selected, setSelected] = useState<Selection>(() => crops.find((crop) => !crop.archived)?.id ?? null);
+  const [selected, setSelected] = useState<Selection>(
+    () => crops.find((crop) => !crop.archived)?.id ?? null,
+  );
   // A crop just saved, until the refreshed list includes it.
   const [saved, setSaved] = useState<Crop | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const dismissToast = useCallback(() => setToast(null), []);
 
-  const usageById = useMemo(() => new Map(usage.crops.map((row) => [row.crop_id, row])), [usage]);
+  const usageById = useMemo(
+    () => new Map(usage.crops.map((row) => [row.crop_id, row])),
+    [usage],
+  );
   const counts = {
     active: crops.filter((crop) => !crop.archived).length,
     archived: crops.filter((crop) => crop.archived).length,
     all: crops.length,
   };
   const categories = [...new Set(crops.map((crop) => crop.category))].sort(
-    (a, b) => Object.keys(CATEGORY_LABELS).indexOf(a) - Object.keys(CATEGORY_LABELS).indexOf(b),
+    (a, b) =>
+      Object.keys(CATEGORY_LABELS).indexOf(a) -
+      Object.keys(CATEGORY_LABELS).indexOf(b),
   );
 
   const needle = query.trim().toLowerCase();
@@ -37,11 +52,17 @@ export function CropCatalogue({ farmId, crops, usage }: { farmId: number; crops:
     (crop) =>
       (tab === "all" || crop.archived === (tab === "archived")) &&
       (category === "all" || crop.category === category) &&
-      (!needle || [crop.name, crop.local_name, crop.code].some((value) => value?.toLowerCase().includes(needle))),
+      (!needle ||
+        [crop.name, crop.local_name, crop.code].some((value) =>
+          value?.toLowerCase().includes(needle),
+        )),
   );
 
   const selectedCrop =
-    typeof selected === "number" ? (crops.find((crop) => crop.id === selected) ?? (saved?.id === selected ? saved : null)) : null;
+    typeof selected === "number"
+      ? (crops.find((crop) => crop.id === selected) ??
+        (saved?.id === selected ? saved : null))
+      : null;
 
   const addCrop = () => {
     setTab("active");
@@ -61,9 +82,12 @@ export function CropCatalogue({ farmId, crops, usage }: { farmId: number; crops:
         <div className="flex flex-col gap-3 border-b border-line px-5 pt-[18px] pb-3">
           <div className="flex flex-wrap items-center gap-2.5">
             <div className="min-w-[240px] flex-1">
-              <h1 className="text-xl leading-[26px] font-semibold tracking-[-0.01em]">Crop types</h1>
+              <h1 className="text-xl leading-[26px] font-semibold tracking-[-0.01em]">
+                Crop types
+              </h1>
               <p className="mt-0.5 text-[12.5px] text-ink-subtle">
-                The crops you can assign to fields. Colour is used on the map, in the legend and in reports.
+                The crops you can assign to fields. Colour is used on the map,
+                in the legend and in reports.
               </p>
             </div>
             <button
@@ -71,7 +95,16 @@ export function CropCatalogue({ farmId, crops, usage }: { farmId: number; crops:
               onClick={addCrop}
               className="flex h-8 cursor-pointer items-center gap-1.5 rounded-md bg-accent px-3 text-[12.5px] font-semibold text-on-accent hover:bg-accent-hover"
             >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                aria-hidden="true"
+              >
                 <path d="M5 12h14M12 5v14" />
               </svg>
               Add crop type
@@ -81,7 +114,16 @@ export function CropCatalogue({ farmId, crops, usage }: { farmId: number; crops:
           {crops.length > 0 && (
             <div className="flex flex-wrap items-center gap-2">
               <label className="flex h-[30px] w-60 items-center gap-2 rounded-md border border-line bg-sunken px-2 text-ink-subtle focus-within:border-focus">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  aria-hidden="true"
+                >
                   <circle cx="11" cy="11" r="7" />
                   <path d="m20 20-3.5-3.5" />
                 </svg>
@@ -93,7 +135,11 @@ export function CropCatalogue({ farmId, crops, usage }: { farmId: number; crops:
                   className="min-w-0 flex-1 bg-transparent text-[12.5px] text-ink outline-none"
                 />
               </label>
-              <div role="radiogroup" aria-label="Status" className="flex gap-0.5 rounded-md border border-line bg-sunken p-0.5">
+              <div
+                role="radiogroup"
+                aria-label="Status"
+                className="flex gap-0.5 rounded-md border border-line bg-sunken p-0.5"
+              >
                 {(
                   [
                     ["active", "Active"],
@@ -110,11 +156,17 @@ export function CropCatalogue({ farmId, crops, usage }: { farmId: number; crops:
                     className={`h-6 cursor-pointer rounded px-2.5 text-xs font-medium ${tab === value ? "bg-track text-ink" : "text-ink-muted hover:text-ink"}`}
                   >
                     {label}
-                    <span className="ml-1.5 text-ink-subtle tabular-nums">{counts[value]}</span>
+                    <span className="ml-1.5 text-ink-subtle tabular-nums">
+                      {counts[value]}
+                    </span>
                   </button>
                 ))}
               </div>
-              <div role="radiogroup" aria-label="Category" className="flex flex-wrap gap-1">
+              <div
+                role="radiogroup"
+                aria-label="Category"
+                className="flex flex-wrap gap-1"
+              >
                 {(["all", ...categories] as const).map((value) => (
                   <button
                     key={value}
@@ -174,7 +226,9 @@ export function CropCatalogue({ farmId, crops, usage }: { farmId: number; crops:
           crop={selectedCrop}
           usage={selectedCrop ? (usageById.get(selectedCrop.id) ?? null) : null}
           season={usage.season?.name ?? null}
-          others={crops.filter((crop) => crop.id !== selected && !crop.archived)}
+          others={crops.filter(
+            (crop) => crop.id !== selected && !crop.archived,
+          )}
           onSaved={(crop, created) => {
             setSaved(crop);
             setSelected(crop.id);
@@ -192,7 +246,9 @@ export function CropCatalogue({ farmId, crops, usage }: { farmId: number; crops:
           className="hidden w-[380px] flex-none flex-col items-center justify-center gap-2 border-l border-line bg-raised p-6 text-center lg:flex"
         >
           <p className="font-semibold">No crop type selected</p>
-          <p className="text-[12.5px] text-ink-subtle">Pick one from the list to edit it, or add a new one.</p>
+          <p className="text-[12.5px] text-ink-subtle">
+            Pick one from the list to edit it, or add a new one.
+          </p>
         </aside>
       )}
 
@@ -220,13 +276,27 @@ function CropTable({
     <table className="w-full min-w-[760px] border-separate border-spacing-0 text-[12.5px]">
       <thead className="sticky top-0 z-10">
         <tr className="[&>th]:h-8 [&>th]:border-b [&>th]:border-line [&>th]:bg-sunken [&>th]:px-2.5 [&>th]:text-left [&>th]:text-[11.5px] [&>th]:font-medium [&>th]:whitespace-nowrap [&>th]:text-ink-subtle">
-          <th scope="col" className="w-[26%]">Crop</th>
-          <th scope="col" className="w-[9%]">Code</th>
-          <th scope="col" className="w-[13%]">Category</th>
-          <th scope="col" className="w-[11%]">Season</th>
-          <th scope="col" className="w-[13%]">Varieties</th>
-          <th scope="col" className="w-[16%] !text-right">{season ? `In use ${season}` : "In use"}</th>
-          <th scope="col" className="w-[12%]">Status</th>
+          <th scope="col" className="w-[26%]">
+            Crop
+          </th>
+          <th scope="col" className="w-[9%]">
+            Code
+          </th>
+          <th scope="col" className="w-[13%]">
+            Category
+          </th>
+          <th scope="col" className="w-[11%]">
+            Season
+          </th>
+          <th scope="col" className="w-[13%]">
+            Varieties
+          </th>
+          <th scope="col" className="w-[16%] !text-right">
+            {season ? `In use ${season}` : "In use"}
+          </th>
+          <th scope="col" className="w-[12%]">
+            Status
+          </th>
         </tr>
       </thead>
       <tbody>
@@ -250,16 +320,29 @@ function CropTable({
                   aria-current={selected || undefined}
                   className="flex cursor-pointer items-center gap-2.5 text-left"
                 >
-                  <span className="size-3.5 flex-none rounded-[3px]" style={{ background: cropColor(crop) }} />
+                  <span
+                    className="size-3.5 flex-none rounded-[3px]"
+                    style={{ background: cropColor(crop) }}
+                  />
                   <span className="flex flex-col">
                     <span className={`font-medium ${dim}`}>{crop.name}</span>
-                    {crop.local_name && <span className="text-[11.5px] text-ink-subtle">{crop.local_name}</span>}
+                    {crop.local_name && (
+                      <span className="text-[11.5px] text-ink-subtle">
+                        {crop.local_name}
+                      </span>
+                    )}
                   </span>
                 </button>
               </td>
-              <td className={`${cell} font-mono text-[11.5px] text-ink-muted`}>{crop.code ?? "—"}</td>
-              <td className={`${cell} ${dim}`}>{CATEGORY_LABELS[crop.category]}</td>
-              <td className={`${cell} ${dim}`}>{crop.growing_season ? SEASON_LABELS[crop.growing_season] : "—"}</td>
+              <td className={`${cell} font-mono text-[11.5px] text-ink-muted`}>
+                {crop.code ?? "—"}
+              </td>
+              <td className={`${cell} ${dim}`}>
+                {CATEGORY_LABELS[crop.category]}
+              </td>
+              <td className={`${cell} ${dim}`}>
+                {crop.growing_season ? SEASON_LABELS[crop.growing_season] : "—"}
+              </td>
               <td className={`${cell} text-ink-muted tabular-nums`}>
                 {crop.varieties.length
                   ? `${crop.varieties.length} ${crop.varieties.length === 1 ? "variety" : "varieties"}`
@@ -287,7 +370,9 @@ function StatusBadge({ archived }: { archived: boolean }) {
   return (
     <span
       className={`inline-flex h-5 items-center rounded px-[7px] text-[11.5px] font-medium ${
-        archived ? "bg-neutral-soft text-neutral-ink" : "bg-accent-soft text-accent-soft-ink"
+        archived
+          ? "bg-neutral-soft text-neutral-ink"
+          : "bg-accent-soft text-accent-soft-ink"
       }`}
     >
       {archived ? "Archived" : "Active"}

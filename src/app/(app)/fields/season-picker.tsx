@@ -6,7 +6,12 @@ import { saveSeason } from "@/actions/seasons";
 import type { FieldErrors, Season } from "@/lib/api";
 import { suggestSeason } from "@/lib/season-defaults";
 
-type Draft = { name: string; starts_on: string; ends_on: string; active: boolean };
+type Draft = {
+  name: string;
+  starts_on: string;
+  ends_on: string;
+  active: boolean;
+};
 
 const NEW = "new";
 
@@ -24,7 +29,12 @@ export function SeasonPicker({
 }) {
   // Seasons added here, until the refreshed page lists them.
   const [added, setAdded] = useState<Season[]>([]);
-  const seasons = [...listed, ...added.filter((season) => !listed.some((existing) => existing.id === season.id))];
+  const seasons = [
+    ...listed,
+    ...added.filter(
+      (season) => !listed.some((existing) => existing.id === season.id),
+    ),
+  ];
   const [draft, setDraft] = useState<Draft | null>(null);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [pending, startTransition] = useTransition();
@@ -45,32 +55,51 @@ export function SeasonPicker({
         status: draft.active ? "active" : "planned",
         notes: null,
       });
-      if (!result.ok) return setErrors(result.errors ?? { name: [result.message ?? "The season couldn't be added."] });
+      if (!result.ok)
+        return setErrors(
+          result.errors ?? {
+            name: [result.message ?? "The season couldn't be added."],
+          },
+        );
       setAdded((current) => [...current, result.season]);
       setDraft(null);
       onChange(result.season.id);
     });
 
-  const set = <K extends keyof Draft>(key: K, next: Draft[K]) => setDraft((current) => current && { ...current, [key]: next });
-  const input = "h-8 w-full min-w-0 rounded-md border border-line bg-raised px-2 text-[12.5px] focus:border-focus focus:outline-none";
-  const error = errors.name?.[0] ?? errors.starts_on?.[0] ?? errors.ends_on?.[0];
+  const set = <K extends keyof Draft>(key: K, next: Draft[K]) =>
+    setDraft((current) => current && { ...current, [key]: next });
+  const input =
+    "h-8 w-full min-w-0 rounded-md border border-line bg-raised px-2 text-[12.5px] focus:border-focus focus:outline-none";
+  const error =
+    errors.name?.[0] ?? errors.starts_on?.[0] ?? errors.ends_on?.[0];
 
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor="import-season" className="text-[12.5px] font-medium text-ink-muted">
+      <label
+        htmlFor="import-season"
+        className="text-[12.5px] font-medium text-ink-muted"
+      >
         Season
       </label>
       {!draft && seasons.length > 0 && (
         <select
           id="import-season"
           value={value ?? ""}
-          onChange={(event) => (event.target.value === NEW ? startAdding() : onChange(Number(event.target.value)))}
+          onChange={(event) =>
+            event.target.value === NEW
+              ? startAdding()
+              : onChange(Number(event.target.value))
+          }
           className={input}
         >
           {seasons.map((season) => (
             <option key={season.id} value={season.id}>
               {season.name}
-              {season.status === "active" ? " (active)" : season.status === "closed" ? " (closed)" : ""}
+              {season.status === "active"
+                ? " (active)"
+                : season.status === "closed"
+                  ? " (closed)"
+                  : ""}
             </option>
           ))}
           <option value={NEW}>New season…</option>
@@ -78,7 +107,9 @@ export function SeasonPicker({
       )}
       {!draft && seasons.length === 0 && (
         <div className="flex items-center gap-2 rounded-md border border-dashed border-line-strong px-2.5 py-2 text-xs text-ink-subtle">
-          <span className="flex-1">This farm has no seasons, so crops can&apos;t be planned yet.</span>
+          <span className="flex-1">
+            This farm has no seasons, so crops can&apos;t be planned yet.
+          </span>
           <button
             id="import-season"
             type="button"
@@ -124,9 +155,12 @@ export function SeasonPicker({
               className="accent-[var(--color-accent)]"
             />
             Make it the active season
-            {draft.active && seasons.some((season) => season.status === "active") && (
-              <span className="text-ink-subtle">(closes the current one)</span>
-            )}
+            {draft.active &&
+              seasons.some((season) => season.status === "active") && (
+                <span className="text-ink-subtle">
+                  (closes the current one)
+                </span>
+              )}
           </label>
           {error && (
             <p role="alert" className="text-xs text-danger-ink">
@@ -153,7 +187,9 @@ export function SeasonPicker({
           </div>
         </div>
       )}
-      <span className="text-xs text-ink-subtle">Matched crops are planned on the new fields in this season.</span>
+      <span className="text-xs text-ink-subtle">
+        Matched crops are planned on the new fields in this season.
+      </span>
     </div>
   );
 }

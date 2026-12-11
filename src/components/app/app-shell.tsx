@@ -2,7 +2,9 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { logout } from "@/actions/auth";
+import { SeasonSwitcher } from "@/components/app/season-switcher";
 import { ThemeSwitcher } from "@/components/theme-switcher";
+import type { Season } from "@/lib/api";
 
 type Section = "map" | "fields" | "settings";
 
@@ -52,13 +54,16 @@ const SETTINGS_ICON = (
 
 export function AppShell({
   farm,
-  season,
+  seasons,
+  viewedSeason,
   user,
   section,
   children,
 }: {
   farm: string;
-  season: string | null;
+  seasons: Season[];
+  /** The season the page shows, picked in the switcher; see `viewedSeasonOf`. */
+  viewedSeason: Season | null;
   user: { name: string; email: string };
   section: Section;
   children: ReactNode;
@@ -84,21 +89,7 @@ export function AppShell({
           </svg>
         </span>
         <span className="font-semibold">{farm}</span>
-        {season ? (
-          <Link
-            href="/settings/seasons"
-            className="text-ink-subtle hover:text-ink"
-          >
-            Season {season}
-          </Link>
-        ) : (
-          <Link
-            href="/settings/seasons"
-            className="text-warning-ink underline-offset-2 hover:underline"
-          >
-            No active season
-          </Link>
-        )}
+        <SeasonSwitcher seasons={seasons} viewed={viewedSeason} />
         <span className="text-line-strong">/</span>
         <span className="text-ink-muted">{SECTION_LABELS[section]}</span>
         <span className="flex-1" />

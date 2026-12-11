@@ -14,4 +14,12 @@ export const STATUS_BADGES: Record<FieldStatus, string> = {
   retired: "bg-neutral-soft text-neutral-ink",
 };
 
-export const FIELD_COLORS = ["#D4B46A", "#B8C45C", "#CF9F78", "#86B27A", "#5EA592", "#A09A90", "#5799D0"];
+export const FIELD_COLORS = [
+  "#D4B46A",
+  "#B8C45C",
+  "#CF9F78",
+  "#86B27A",
+  "#5EA592",
+  "#A09A90",
+  "#5799D0",
+];

@@ -1,4 +1,21 @@
-import type { EventType, FieldEvent } from "@/lib/api";
+import type { EventType, FieldEvent, YieldRecord, YieldUnit } from "@/lib/api";
+
+export const YIELD_UNIT_LABELS: Record<YieldUnit, string> = {
+  t: "t",
+  kg: "kg",
+  bale: "bales",
+  m3: "m³",
+};
+
+/** "120 bales", "5.8 t". */
+export function formatYield(record: Pick<YieldRecord, "quantity" | "unit">) {
+  const quantity = trimDecimal(record.quantity);
+  const unit =
+    record.unit === "bale" && quantity === "1"
+      ? "bale"
+      : YIELD_UNIT_LABELS[record.unit];
+  return `${quantity} ${unit}`;
+}
 
 type Group = { label: string; color: string };
 
@@ -17,7 +34,17 @@ type GroupId = keyof typeof ACTIVITY_GROUPS;
 
 export const ACTIVITY_TYPES: Record<
   EventType,
-  { label: string; group: GroupId; unit?: string; cuts?: true }
+  {
+    label: string;
+    group: GroupId;
+    unit?: string;
+    cuts?: true;
+    /**
+     * What the work yields: "bale" counts bales, "crop" measures in the crop's own unit
+     * (tonnes of grain, m³ of silage…). Both can happen on one field in a season.
+     */
+    yields?: "bale" | "crop";
+  }
 > = {
   soil_preparation: { label: "Soil work", group: "soil" },
   sowing: { label: "Sowing", group: "sowing", unit: "kg/ha" },
@@ -27,9 +54,9 @@ export const ACTIVITY_TYPES: Record<
   cutting: { label: "Cutting", group: "harvest", cuts: true },
   tedding: { label: "Tedding", group: "harvest", cuts: true },
   raking: { label: "Raking", group: "harvest", cuts: true },
-  baling: { label: "Baling", group: "harvest", unit: "bales", cuts: true },
+  baling: { label: "Baling", group: "harvest", cuts: true, yields: "bale" },
   wrapping: { label: "Wrapping", group: "harvest", unit: "bales", cuts: true },
-  harvest: { label: "Harvest", group: "harvest", unit: "t" },
+  harvest: { label: "Harvest", group: "harvest", yields: "crop" },
   grazing: { label: "Grazing", group: "harvest" },
   observation: { label: "Observation", group: "survey" },
   other: { label: "Other", group: "survey" },

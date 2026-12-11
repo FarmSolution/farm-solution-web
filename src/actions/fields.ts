@@ -3,7 +3,17 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 
-import { api, ApiError, type Boundary, type Farm, type Field, type FieldErrors, type FieldStatus, type Metadata } from "@/lib/api";
+import {
+  api,
+  ApiError,
+  type Boundary,
+  type Farm,
+  type Field,
+  type FieldErrors,
+  type FieldPerformance,
+  type FieldStatus,
+  type Metadata,
+} from "@/lib/api";
 import { sessionToken } from "@/lib/session";
 
 export type FieldInput = {
@@ -20,15 +30,22 @@ export type SaveFieldResult =
   | { ok: true; field: Field }
   | { ok: false; message?: string; errors?: FieldErrors };
 
-export async function saveField(farmId: number, fieldId: number | null, input: FieldInput): Promise<SaveFieldResult> {
+export async function saveField(
+  farmId: number,
+  fieldId: number | null,
+  input: FieldInput,
+): Promise<SaveFieldResult> {
   const token = await requireToken();
 
   const errors: FieldErrors = {};
   if (!input.name.trim()) errors.name = ["Give the field a name."];
-  if (!input.boundary) errors.boundary = ["Draw the field's boundary on the map."];
+  if (!input.boundary)
+    errors.boundary = ["Draw the field's boundary on the map."];
   if (Object.keys(errors).length > 0) return { ok: false, errors };
 
-  const path = fieldId ? `/farms/${farmId}/fields/${fieldId}` : `/farms/${farmId}/fields`;
+  const path = fieldId
+    ? `/farms/${farmId}/fields/${fieldId}`
+    : `/farms/${farmId}/fields`;
   try {
     const field = await api<Field>(path, {
       method: fieldId ? "PATCH" : "POST",
@@ -42,10 +59,16 @@ export async function saveField(farmId: number, fieldId: number | null, input: F
   }
 }
 
-export async function deleteField(farmId: number, fieldId: number): Promise<SaveFieldResult | undefined> {
+export async function deleteField(
+  farmId: number,
+  fieldId: number,
+): Promise<SaveFieldResult | undefined> {
   const token = await requireToken();
   try {
-    await api(`/farms/${farmId}/fields/${fieldId}`, { method: "DELETE", token });
+    await api(`/farms/${farmId}/fields/${fieldId}`, {
+      method: "DELETE",
+      token,
+    });
   } catch (error) {
     return failure(error);
   }
@@ -62,11 +85,21 @@ export type CommitImportInput = {
   seasonId: number | null;
 };
 
-export type CropSummary = { assigned: number; created: string[]; unmatched: string[] };
+export type CropSummary = {
+  assigned: number;
+  created: string[];
+  unmatched: string[];
+};
 
-export type CommitImportResult = { ok: true; count: number; crops: CropSummary } | { ok: false; message: string };
+export type CommitImportResult =
+  | { ok: true; count: number; crops: CropSummary }
+  | { ok: false; message: string };
 
-export async function commitImport(farmId: number, importId: number, input: CommitImportInput): Promise<CommitImportResult> {
+export async function commitImport(
+  farmId: number,
+  importId: number,
+  input: CommitImportInput,
+): Promise<CommitImportResult> {
   const token = await requireToken();
   try {
     const result = await api<{ field_ids: number[]; crops: CropSummary }>(
@@ -95,7 +128,10 @@ export async function commitImport(farmId: number, importId: number, input: Comm
 
 export type CreateFarmState = { message: string } | undefined;
 
-export async function createFarm(_: CreateFarmState, formData: FormData): Promise<CreateFarmState> {
+export async function createFarm(
+  _: CreateFarmState,
+  formData: FormData,
+): Promise<CreateFarmState> {
   const token = await requireToken();
   const name = String(formData.get("name") ?? "").trim();
   if (!name) return { message: "Give your farm a name." };
@@ -109,6 +145,17 @@ export async function createFarm(_: CreateFarmState, formData: FormData): Promis
   refresh();
 }
 
+/** The field's crops, cuts and yields per season, each compared with the season before. */
+export async function fieldPerformance(
+  farmId: number,
+  fieldId: number,
+): Promise<FieldPerformance> {
+  return api<FieldPerformance>(
+    `/farms/${farmId}/fields/${fieldId}/performance`,
+    { token: await requireToken() },
+  );
+}
+
 async function requireToken() {
   const token = await sessionToken();
   if (!token) redirect("/login");
@@ -118,5 +165,7 @@ async function requireToken() {
 function failure(error: unknown): SaveFieldResult {
   if (!(error instanceof ApiError)) throw error;
   if (error.status === 401) redirect("/login");
-  return error.status === 422 ? { ok: false, errors: error.errors } : { ok: false, message: error.message };
+  return error.status === 422
+    ? { ok: false, errors: error.errors }
+    : { ok: false, message: error.message };
 }

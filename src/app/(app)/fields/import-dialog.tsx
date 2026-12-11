@@ -1,11 +1,22 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState, useTransition } from "react";
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
 
 import { commitImport, type CropSummary } from "@/actions/fields";
 import { formatHectares, MapView, type MapLayer } from "@/features/gis";
 import type { Crop, Season, ShapefileImport } from "@/lib/api";
-import { attributeText, placeholder, renderTemplate } from "@/lib/attribute-template";
+import {
+  attributeText,
+  placeholder,
+  renderTemplate,
+} from "@/lib/attribute-template";
 
 import { SeasonPicker } from "./season-picker";
 import type { WorkspaceField } from "./types";
@@ -21,12 +32,33 @@ const SUPPORTED_CRS = [
 ];
 
 // Mirrors the API's suggest_name candidates so the default matches what it would pick.
-const NAME_HINTS = ["name", "nev", "név", "mezo", "mező", "field", "parcel", "block", "table", "id", "denumire", "nume", "tarla"];
+const NAME_HINTS = [
+  "name",
+  "nev",
+  "név",
+  "mezo",
+  "mező",
+  "field",
+  "parcel",
+  "block",
+  "table",
+  "id",
+  "denumire",
+  "nume",
+  "tarla",
+];
 const CODE_HINTS = ["code", "cod", "bloc", "bf", "nr", "parcela", "id"];
 
-type Upload = { state: "idle" } | { state: "uploading"; progress: number } | { state: "failed"; message: string };
+type Upload =
+  | { state: "idle" }
+  | { state: "uploading"; progress: number }
+  | { state: "failed"; message: string };
 
-type CropMatch = { kind: "existing" | "new" | "unknown"; name: string; code: string } | null;
+type CropMatch = {
+  kind: "existing" | "new" | "unknown";
+  name: string;
+  code: string;
+} | null;
 
 export type ImportResult = { count: number; crops: CropSummary };
 
@@ -63,8 +95,16 @@ export function ImportDialog({
         <h2 id="import-title" className="text-[15px] font-semibold">
           Import APIA parcels
         </h2>
-        <ol className="flex items-center gap-2 text-xs text-ink-subtle" aria-label="Steps">
-          <Step n={1} label="Upload" active={!preview} done={Boolean(preview)} />
+        <ol
+          className="flex items-center gap-2 text-xs text-ink-subtle"
+          aria-label="Steps"
+        >
+          <Step
+            n={1}
+            label="Upload"
+            active={!preview}
+            done={Boolean(preview)}
+          />
           <span aria-hidden="true">›</span>
           <Step n={2} label="Review and import" active={Boolean(preview)} />
         </ol>
@@ -75,7 +115,16 @@ export function ImportDialog({
           aria-label="Close"
           className="flex size-8 cursor-pointer items-center justify-center rounded-md text-ink-subtle hover:bg-neutral-soft hover:text-ink"
         >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            aria-hidden="true"
+          >
             <path d="M18 6 6 18M6 6l12 12" />
           </svg>
         </button>
@@ -101,12 +150,29 @@ export function ImportDialog({
   );
 }
 
-function Step({ n, label, active, done }: { n: number; label: string; active: boolean; done?: boolean }) {
+function Step({
+  n,
+  label,
+  active,
+  done,
+}: {
+  n: number;
+  label: string;
+  active: boolean;
+  done?: boolean;
+}) {
   return (
-    <li aria-current={active ? "step" : undefined} className={`flex items-center gap-1.5 ${active ? "font-medium text-ink" : ""}`}>
+    <li
+      aria-current={active ? "step" : undefined}
+      className={`flex items-center gap-1.5 ${active ? "font-medium text-ink" : ""}`}
+    >
       <span
         className={`flex size-5 items-center justify-center rounded-full text-[11px] font-semibold ${
-          active ? "bg-accent text-on-accent" : done ? "bg-accent-soft text-accent-soft-ink" : "border border-line-strong"
+          active
+            ? "bg-accent text-on-accent"
+            : done
+              ? "bg-accent-soft text-accent-soft-ink"
+              : "border border-line-strong"
         }`}
       >
         {done ? "✓" : n}
@@ -116,7 +182,13 @@ function Step({ n, label, active, done }: { n: number; label: string; active: bo
   );
 }
 
-function UploadStep({ farmId, onPreview }: { farmId: number; onPreview: (preview: ShapefileImport) => void }) {
+function UploadStep({
+  farmId,
+  onPreview,
+}: {
+  farmId: number;
+  onPreview: (preview: ShapefileImport) => void;
+}) {
   const [file, setFile] = useState<File | null>(null);
   const [crs, setCrs] = useState("");
   const [dragging, setDragging] = useState(false);
@@ -129,7 +201,11 @@ function UploadStep({ farmId, onPreview }: { farmId: number; onPreview: (preview
     setUpload(
       picked.name.toLowerCase().endsWith(".zip")
         ? { state: "idle" }
-        : { state: "failed", message: "Choose a .zip containing the .shp, .shx, .dbf and .prj files." },
+        : {
+            state: "failed",
+            message:
+              "Choose a .zip containing the .shp, .shx, .dbf and .prj files.",
+          },
     );
   };
 
@@ -144,17 +220,24 @@ function UploadStep({ farmId, onPreview }: { farmId: number; onPreview: (preview
     request.open("POST", `/api/farms/${farmId}/shapefile-imports`);
     request.responseType = "json";
     request.upload.onprogress = (event) =>
-      event.lengthComputable && setUpload({ state: "uploading", progress: event.loaded / event.total });
+      event.lengthComputable &&
+      setUpload({ state: "uploading", progress: event.loaded / event.total });
     request.onload = () => {
       const data = request.response;
       if (request.status === 201) return onPreview(data as ShapefileImport);
       const message =
-        (data?.errors && Object.values(data.errors as Record<string, string[]>)[0]?.[0]) ??
+        (data?.errors &&
+          Object.values(data.errors as Record<string, string[]>)[0]?.[0]) ??
         data?.message ??
         "The file couldn't be read. Try again.";
       setUpload({ state: "failed", message });
     };
-    request.onerror = () => setUpload({ state: "failed", message: "The upload was interrupted. Check your connection and try again." });
+    request.onerror = () =>
+      setUpload({
+        state: "failed",
+        message:
+          "The upload was interrupted. Check your connection and try again.",
+      });
     setUpload({ state: "uploading", progress: 0 });
     request.send(body);
   };
@@ -172,8 +255,9 @@ function UploadStep({ farmId, onPreview }: { farmId: number; onPreview: (preview
       <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-5 overflow-y-auto p-6">
         <div className="w-full max-w-[560px]">
           <p className="text-ink-muted">
-            Upload the parcels shapefile exported from APIA or your GIS, zipped with its .shp, .shx, .dbf and .prj files. You
-            review every parcel on the map before anything is saved.
+            Upload the parcels shapefile exported from APIA or your GIS, zipped
+            with its .shp, .shx, .dbf and .prj files. You review every parcel on
+            the map before anything is saved.
           </p>
         </div>
 
@@ -189,20 +273,38 @@ function UploadStep({ farmId, onPreview }: { farmId: number; onPreview: (preview
             pick(event.dataTransfer.files[0]);
           }}
           className={`flex w-full max-w-[560px] cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed px-6 py-10 text-center transition-colors has-[:focus-visible]:border-focus ${
-            dragging ? "border-accent bg-accent-soft" : "border-line-strong bg-head hover:bg-hover"
+            dragging
+              ? "border-accent bg-accent-soft"
+              : "border-line-strong bg-head hover:bg-hover"
           }`}
         >
-          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="text-ink-subtle" aria-hidden="true">
+          <svg
+            width="28"
+            height="28"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.6"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="text-ink-subtle"
+            aria-hidden="true"
+          >
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12" />
           </svg>
           {file ? (
             <>
               <span className="font-medium">{file.name}</span>
-              <span className="text-xs text-ink-subtle">{(file.size / 1024 / 1024).toFixed(2)} MB · click or drop to replace</span>
+              <span className="text-xs text-ink-subtle">
+                {(file.size / 1024 / 1024).toFixed(2)} MB · click or drop to
+                replace
+              </span>
             </>
           ) : (
             <>
-              <span className="font-medium">Drop a zipped shapefile here, or click to choose</span>
+              <span className="font-medium">
+                Drop a zipped shapefile here, or click to choose
+              </span>
               <span className="text-xs text-ink-subtle">.zip up to 50 MB</span>
             </>
           )}
@@ -216,7 +318,9 @@ function UploadStep({ farmId, onPreview }: { farmId: number; onPreview: (preview
         </label>
 
         <label className="flex w-full max-w-[560px] flex-col gap-1.5">
-          <span className="text-[12.5px] font-medium text-ink-muted">Coordinate system</span>
+          <span className="text-[12.5px] font-medium text-ink-muted">
+            Coordinate system
+          </span>
           <select
             value={crs}
             onChange={(event) => setCrs(event.target.value)}
@@ -229,11 +333,17 @@ function UploadStep({ farmId, onPreview }: { farmId: number; onPreview: (preview
               </option>
             ))}
           </select>
-          <span className="text-xs text-ink-subtle">Only needed when the zip has no .prj file, or it isn&apos;t recognised.</span>
+          <span className="text-xs text-ink-subtle">
+            Only needed when the zip has no .prj file, or it isn&apos;t
+            recognised.
+          </span>
         </label>
 
         {upload.state === "failed" && (
-          <p role="alert" className="flex w-full max-w-[560px] gap-2 rounded-md border border-danger-line bg-danger-bg px-3 py-2.5 text-[12.5px] text-danger-ink">
+          <p
+            role="alert"
+            className="flex w-full max-w-[560px] gap-2 rounded-md border border-danger-line bg-danger-bg px-3 py-2.5 text-[12.5px] text-danger-ink"
+          >
             <WarningIcon />
             <span className="min-w-0 break-words">{upload.message}</span>
           </p>
@@ -241,10 +351,15 @@ function UploadStep({ farmId, onPreview }: { farmId: number; onPreview: (preview
         {uploading && (
           <div className="w-full max-w-[560px]" role="status">
             <div className="h-1.5 overflow-hidden rounded-full bg-track">
-              <div className="h-full bg-accent transition-[width]" style={{ width: `${Math.round(upload.progress * 100)}%` }} />
+              <div
+                className="h-full bg-accent transition-[width]"
+                style={{ width: `${Math.round(upload.progress * 100)}%` }}
+              />
             </div>
             <p className="mt-1.5 text-xs text-ink-subtle">
-              {upload.progress < 1 ? `Uploading… ${Math.round(upload.progress * 100)}%` : "Reading parcels…"}
+              {upload.progress < 1
+                ? `Uploading… ${Math.round(upload.progress * 100)}%`
+                : "Reading parcels…"}
             </p>
           </div>
         )}
@@ -253,7 +368,9 @@ function UploadStep({ farmId, onPreview }: { farmId: number; onPreview: (preview
       <footer className="flex flex-none items-center justify-end gap-2 border-t border-line px-4 py-3">
         <button
           type="submit"
-          disabled={!file || uploading || !file.name.toLowerCase().endsWith(".zip")}
+          disabled={
+            !file || uploading || !file.name.toLowerCase().endsWith(".zip")
+          }
           className="h-8 cursor-pointer rounded-md bg-accent px-3 text-[12.5px] font-semibold text-on-accent hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
         >
           {uploading ? "Uploading…" : "Upload and preview"}
@@ -281,17 +398,31 @@ function ReviewStep({
   onImported: (result: ImportResult) => void;
 }) {
   const attributes = useMemo(() => attributeNames(preview), [preview]);
-  const [cropCodeAttribute, setCropCodeAttribute] = useState(() => guess(attributes, ["crop_code"]) ?? "");
-  const [cropNameAttribute, setCropNameAttribute] = useState(() => guess(attributes, ["crop_name"]) ?? "");
+  const [cropCodeAttribute, setCropCodeAttribute] = useState(
+    () => guess(attributes, ["crop_code"]) ?? "",
+  );
+  const [cropNameAttribute, setCropNameAttribute] = useState(
+    () => guess(attributes, ["crop_name"]) ?? "",
+  );
   const [createMissingCrops, setCreateMissingCrops] = useState(false);
   const [seasonId, setSeasonId] = useState<number | null>(
-    () => (seasons.find((season) => season.status === "active") ?? latest(seasons))?.id ?? null,
+    () =>
+      (seasons.find((season) => season.status === "active") ?? latest(seasons))
+        ?.id ?? null,
   );
   const cropsByCode = useMemo(
-    () => new Map(crops.filter((crop) => crop.code?.trim()).map((crop) => [crop.code!.trim().toLowerCase(), crop])),
+    () =>
+      new Map(
+        crops
+          .filter((crop) => crop.code?.trim())
+          .map((crop) => [crop.code!.trim().toLowerCase(), crop]),
+      ),
     [crops],
   );
-  const parcelTemplate = useMemo(() => defaultParcelTemplate(attributes), [attributes]);
+  const parcelTemplate = useMemo(
+    () => defaultParcelTemplate(attributes),
+    [attributes],
+  );
   const [nameTemplate, setNameTemplate] = useState(() => {
     if (parcelTemplate) return parcelTemplate;
     const attribute = guess(attributes, NAME_HINTS) ?? attributes[0];
@@ -299,27 +430,41 @@ function ReviewStep({
   });
   const [codeTemplate, setCodeTemplate] = useState(() => {
     if (parcelTemplate) return parcelTemplate;
-    const attribute = guess(attributes.filter((a) => placeholder(a) !== nameTemplate), CODE_HINTS);
+    const attribute = guess(
+      attributes.filter((a) => placeholder(a) !== nameTemplate),
+      CODE_HINTS,
+    );
     return attribute ? placeholder(attribute) : "";
   });
   const [selected, setSelected] = useState<number | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
-  const existingNames = useMemo(() => new Set(fields.map((field) => field.name.toLowerCase())), [fields]);
+  const existingNames = useMemo(
+    () => new Set(fields.map((field) => field.name.toLowerCase())),
+    [fields],
+  );
   const rows = useMemo(
     () =>
       preview.features.map((feature, index) => {
-        const name = renderTemplate(feature.attributes, nameTemplate) ?? feature.suggested_name;
-        const cropCode = cropCodeAttribute ? attributeText(feature.attributes, cropCodeAttribute) : null;
+        const name =
+          renderTemplate(feature.attributes, nameTemplate) ??
+          feature.suggested_name;
+        const cropCode = cropCodeAttribute
+          ? attributeText(feature.attributes, cropCodeAttribute)
+          : null;
         let crop: CropMatch = null;
         if (cropCode) {
           const existing = cropsByCode.get(cropCode.toLowerCase());
-          if (existing) crop = { kind: "existing", name: existing.name, code: cropCode };
+          if (existing)
+            crop = { kind: "existing", name: existing.name, code: cropCode };
           else if (createMissingCrops)
             crop = {
               kind: "new",
-              name: (cropNameAttribute && attributeText(feature.attributes, cropNameAttribute)) || cropCode,
+              name:
+                (cropNameAttribute &&
+                  attributeText(feature.attributes, cropNameAttribute)) ||
+                cropCode,
               code: cropCode,
             };
           else crop = { kind: "unknown", name: cropCode, code: cropCode };
@@ -333,15 +478,36 @@ function ReviewStep({
           duplicate: existingNames.has(name.toLowerCase()),
         };
       }),
-    [preview, nameTemplate, codeTemplate, existingNames, cropCodeAttribute, cropNameAttribute, createMissingCrops, cropsByCode],
+    [
+      preview,
+      nameTemplate,
+      codeTemplate,
+      existingNames,
+      cropCodeAttribute,
+      cropNameAttribute,
+      createMissingCrops,
+      cropsByCode,
+    ],
   );
   const totalArea = rows.reduce((sum, row) => sum + row.area, 0);
   const duplicates = rows.filter((row) => row.duplicate).length;
   const withCrop = rows.filter((row) => row.crop);
   const matchingCrops = withCrop.length > 0;
-  const matched = withCrop.filter((row) => row.crop?.kind === "existing").length;
-  const newCrops = new Set(withCrop.filter((row) => row.crop?.kind === "new").map((row) => row.crop!.code.toLowerCase()));
-  const unknownCodes = [...new Set(withCrop.filter((row) => row.crop?.kind === "unknown").map((row) => row.crop!.code))];
+  const matched = withCrop.filter(
+    (row) => row.crop?.kind === "existing",
+  ).length;
+  const newCrops = new Set(
+    withCrop
+      .filter((row) => row.crop?.kind === "new")
+      .map((row) => row.crop!.code.toLowerCase()),
+  );
+  const unknownCodes = [
+    ...new Set(
+      withCrop
+        .filter((row) => row.crop?.kind === "unknown")
+        .map((row) => row.crop!.code),
+    ),
+  ];
   const assignsCrops = matchingCrops && seasonId !== null;
 
   const layers: MapLayer[] = useMemo(
@@ -351,14 +517,22 @@ function ReviewStep({
         label: "Existing fields",
         tone: "context",
         fit: false,
-        features: fields.map((field) => ({ id: `field-${field.id}`, geometry: field.boundary, label: field.name })),
+        features: fields.map((field) => ({
+          id: `field-${field.id}`,
+          geometry: field.boundary,
+          label: field.name,
+        })),
       },
       {
         id: "import",
         label: "Parcels to import",
         tone: "proposed",
         interactive: true,
-        features: rows.map((row) => ({ id: row.index, geometry: preview.features[row.index].boundary, label: row.name })),
+        features: rows.map((row) => ({
+          id: row.index,
+          geometry: preview.features[row.index].boundary,
+          label: row.name,
+        })),
       },
     ],
     [fields, rows, preview],
@@ -390,8 +564,12 @@ function ReviewStep({
         >
           <div className="flex flex-none flex-col gap-3 border-b border-line p-4">
             <p className="text-ink-muted">
-              <span className="font-medium text-ink">{preview.original_filename}</span> · {preview.feature_count}{" "}
-              {preview.feature_count === 1 ? "parcel" : "parcels"} · {formatHectares(totalArea)} ha ·{" "}
+              <span className="font-medium text-ink">
+                {preview.original_filename}
+              </span>{" "}
+              · {preview.feature_count}{" "}
+              {preview.feature_count === 1 ? "parcel" : "parcels"} ·{" "}
+              {formatHectares(totalArea)} ha ·{" "}
               <span className="font-mono text-[11.5px]">
                 {preview.source_crs} → {preview.target_crs}
               </span>
@@ -399,16 +577,40 @@ function ReviewStep({
 
             {attributes.length > 0 && (
               <>
-                <TemplateInput label="Field name" value={nameTemplate} onChange={setNameTemplate} attributes={attributes} />
-                <TemplateInput label="Code" value={codeTemplate} onChange={setCodeTemplate} attributes={attributes} optional />
+                <TemplateInput
+                  label="Field name"
+                  value={nameTemplate}
+                  onChange={setNameTemplate}
+                  attributes={attributes}
+                />
+                <TemplateInput
+                  label="Code"
+                  value={codeTemplate}
+                  onChange={setCodeTemplate}
+                  attributes={attributes}
+                  optional
+                />
                 <p className="text-xs text-ink-subtle">
-                  Combine properties with any text, e.g. <span className="font-mono">{"{BLOC} · {PARCELA}"}</span>. All{" "}
-                  {attributes.length} properties are also saved on each field as metadata.
+                  Combine properties with any text, e.g.{" "}
+                  <span className="font-mono">{"{BLOC} · {PARCELA}"}</span>. All{" "}
+                  {attributes.length} properties are also saved on each field as
+                  metadata.
                 </p>
 
                 <details className="group rounded-md border border-line">
                   <summary className="flex h-8 cursor-pointer list-none items-center gap-1.5 px-2.5 text-[12.5px] font-medium text-ink-muted hover:text-ink [&::-webkit-details-marker]:hidden">
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="transition-transform group-open:rotate-90">
+                    <svg
+                      width="12"
+                      height="12"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.4"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                      className="transition-transform group-open:rotate-90"
+                    >
                       <path d="m9 6 6 6-6 6" />
                     </svg>
                     Advanced settings
@@ -431,18 +633,26 @@ function ReviewStep({
                     />
                     {cropCodeAttribute && (
                       <>
-                        <SeasonPicker farmId={farmId} seasons={seasons} value={seasonId} onChange={setSeasonId} />
+                        <SeasonPicker
+                          farmId={farmId}
+                          seasons={seasons}
+                          value={seasonId}
+                          onChange={setSeasonId}
+                        />
                         <label className="flex items-start gap-2 text-[12.5px]">
                           <input
                             type="checkbox"
                             checked={createMissingCrops}
-                            onChange={(event) => setCreateMissingCrops(event.target.checked)}
+                            onChange={(event) =>
+                              setCreateMissingCrops(event.target.checked)
+                            }
                             className="mt-0.5 accent-[var(--color-accent)]"
                           />
                           <span>
                             Create crops for unknown codes
                             <span className="block text-xs text-ink-subtle">
-                              Added as category &quot;other&quot; measured in tonnes; you can change both later.
+                              Added as category &quot;other&quot; measured in
+                              tonnes; you can change both later.
                             </span>
                           </span>
                         </label>
@@ -469,9 +679,12 @@ function ReviewStep({
                   <li className="flex gap-2">
                     <WarningIcon />
                     <span>
-                      <strong className="font-semibold">Check names:</strong> {duplicates}{" "}
-                      {duplicates === 1 ? "parcel has the same name as" : "parcels have the same names as"} existing fields. They are
-                      added as new fields, not merged.
+                      <strong className="font-semibold">Check names:</strong>{" "}
+                      {duplicates}{" "}
+                      {duplicates === 1
+                        ? "parcel has the same name as"
+                        : "parcels have the same names as"}{" "}
+                      existing fields. They are added as new fields, not merged.
                     </span>
                   </li>
                 )}
@@ -479,7 +692,8 @@ function ReviewStep({
                   <li key={warning} className="flex gap-2">
                     <WarningIcon />
                     <span>
-                      <strong className="font-semibold">Warning:</strong> {warning}
+                      <strong className="font-semibold">Warning:</strong>{" "}
+                      {warning}
                     </span>
                   </li>
                 ))}
@@ -490,9 +704,13 @@ function ReviewStep({
                 <WarningIcon />
                 <span>
                   No crop has the {unknownCodes.length === 1 ? "code" : "codes"}{" "}
-                  <span className="font-mono text-[11.5px]">{unknownCodes.slice(0, 6).join(", ")}</span>
-                  {unknownCodes.length > 6 && ` and ${unknownCodes.length - 6} more`}. Those fields are imported without a crop, or
-                  turn on creating crops in Advanced settings.
+                  <span className="font-mono text-[11.5px]">
+                    {unknownCodes.slice(0, 6).join(", ")}
+                  </span>
+                  {unknownCodes.length > 6 &&
+                    ` and ${unknownCodes.length - 6} more`}
+                  . Those fields are imported without a crop, or turn on
+                  creating crops in Advanced settings.
                 </span>
               </p>
             )}
@@ -515,7 +733,11 @@ function ReviewStep({
                   const active = row.index === selected;
                   const cell = `h-[34px] border-b border-line-soft px-2.5 ${active ? "bg-selected" : ""}`;
                   return (
-                    <tr key={row.index} onClick={() => setSelected(row.index)} className="cursor-pointer hover:[&>td]:bg-hover">
+                    <tr
+                      key={row.index}
+                      onClick={() => setSelected(row.index)}
+                      className="cursor-pointer hover:[&>td]:bg-hover"
+                    >
                       <td className={cell}>
                         <button
                           type="button"
@@ -535,13 +757,19 @@ function ReviewStep({
                           )}
                         </button>
                       </td>
-                      <td className={`${cell} font-mono text-[11.5px] text-ink-muted`}>{row.code ?? "—"}</td>
+                      <td
+                        className={`${cell} font-mono text-[11.5px] text-ink-muted`}
+                      >
+                        {row.code ?? "—"}
+                      </td>
                       {assignsCrops && (
                         <td className={cell}>
                           <CropCell crop={row.crop} />
                         </td>
                       )}
-                      <td className={`${cell} text-right tabular-nums`}>{formatHectares(row.area)}</td>
+                      <td className={`${cell} text-right tabular-nums`}>
+                        {formatHectares(row.area)}
+                      </td>
                     </tr>
                   );
                 })}
@@ -570,7 +798,10 @@ function ReviewStep({
         >
           Choose another file
         </button>
-        <span className="min-w-0 flex-1 text-right text-[12.5px] text-danger-ink" role="alert">
+        <span
+          className="min-w-0 flex-1 text-right text-[12.5px] text-danger-ink"
+          role="alert"
+        >
           {message}
         </span>
         <button
@@ -579,7 +810,9 @@ function ReviewStep({
           disabled={pending || rows.length === 0}
           className="h-8 cursor-pointer rounded-md bg-accent px-3 text-[12.5px] font-semibold text-on-accent hover:bg-accent-hover disabled:opacity-50"
         >
-          {pending ? "Importing…" : `Import ${rows.length} ${rows.length === 1 ? "field" : "fields"}`}
+          {pending
+            ? "Importing…"
+            : `Import ${rows.length} ${rows.length === 1 ? "field" : "fields"}`}
         </button>
       </footer>
     </div>
@@ -620,7 +853,9 @@ function TemplateInput({
     <div className="flex flex-col gap-1.5">
       <label htmlFor={id} className="text-[12.5px] font-medium text-ink-muted">
         {label}
-        {optional && <span className="font-normal text-ink-subtle"> · optional</span>}
+        {optional && (
+          <span className="font-normal text-ink-subtle"> · optional</span>
+        )}
       </label>
       <div className="flex gap-1.5">
         <input
@@ -628,7 +863,11 @@ function TemplateInput({
           id={id}
           value={value}
           onChange={(event) => onChange(event.target.value)}
-          placeholder={optional ? "Leave empty for no code" : "Empty: use each parcel's suggested name"}
+          placeholder={
+            optional
+              ? "Leave empty for no code"
+              : "Empty: use each parcel's suggested name"
+          }
           spellCheck={false}
           className="h-8 min-w-0 flex-1 rounded-md border border-line bg-raised px-2 font-mono text-[12px] focus:border-focus focus:outline-none"
         />
@@ -643,7 +882,11 @@ function TemplateInput({
           </button>
         )}
       </div>
-      <div role="group" aria-label={`Insert a property into ${label.toLowerCase()}`} className="flex max-h-[52px] flex-wrap gap-1 overflow-y-auto">
+      <div
+        role="group"
+        aria-label={`Insert a property into ${label.toLowerCase()}`}
+        className="flex max-h-[52px] flex-wrap gap-1 overflow-y-auto"
+      >
         {attributes.map((attribute) => (
           <button
             key={attribute}
@@ -700,14 +943,21 @@ function CropCell({ crop }: { crop: CropMatch }) {
   if (crop.kind === "new")
     return (
       <span className="flex items-center gap-1.5">
-        <span className="inline-flex h-[18px] items-center rounded bg-accent-soft px-1.5 text-[11px] font-medium text-accent-soft-ink">New</span>
+        <span className="inline-flex h-[18px] items-center rounded bg-accent-soft px-1.5 text-[11px] font-medium text-accent-soft-ink">
+          New
+        </span>
         {crop.name}
       </span>
     );
   return (
-    <span className="flex items-center gap-1.5 text-ink-subtle" title="No crop on this farm has this code">
+    <span
+      className="flex items-center gap-1.5 text-ink-subtle"
+      title="No crop on this farm has this code"
+    >
       <span className="font-mono text-[11.5px]">{crop.code}</span>
-      <span className="inline-flex h-[18px] items-center rounded bg-neutral-soft px-1.5 text-[11px] font-medium text-neutral-ink">Unknown</span>
+      <span className="inline-flex h-[18px] items-center rounded bg-neutral-soft px-1.5 text-[11px] font-medium text-neutral-ink">
+        Unknown
+      </span>
     </span>
   );
 }
@@ -718,7 +968,18 @@ function latest(seasons: Season[]) {
 
 function WarningIcon({ size = 14 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="mt-px flex-none">
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className="mt-px flex-none"
+    >
       <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01" />
     </svg>
   );
@@ -726,7 +987,8 @@ function WarningIcon({ size = 14 }: { size?: number }) {
 
 function attributeNames(preview: ShapefileImport) {
   const names = new Set<string>();
-  for (const feature of preview.features) for (const key of Object.keys(feature.attributes ?? {})) names.add(key);
+  for (const feature of preview.features)
+    for (const key of Object.keys(feature.attributes ?? {})) names.add(key);
   return [...names];
 }
 
@@ -742,7 +1004,9 @@ function defaultParcelTemplate(attributes: string[]) {
 
 function guess(attributes: string[], hints: string[]) {
   for (const hint of hints) {
-    const match = attributes.find((attribute) => attribute.toLowerCase() === hint);
+    const match = attributes.find(
+      (attribute) => attribute.toLowerCase() === hint,
+    );
     if (match) return match;
   }
   return undefined;

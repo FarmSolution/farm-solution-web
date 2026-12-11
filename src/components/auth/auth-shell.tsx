@@ -16,13 +16,17 @@ export function AuthShell({
       <main className="flex min-h-screen flex-[1_1_440px] flex-col px-6 py-8 sm:px-10">
         <header className="flex items-center gap-2.5">
           <Logo />
-          <span className="text-[15px] font-semibold tracking-[-0.01em]">FarmSolution</span>
+          <span className="text-[15px] font-semibold tracking-[-0.01em]">
+            FarmSolution
+          </span>
           <span className="flex-1" />
           <ThemeSwitcher />
           {headerAction}
         </header>
 
-        <div className="flex flex-1 items-center justify-center py-10">{children}</div>
+        <div className="flex flex-1 items-center justify-center py-10">
+          {children}
+        </div>
 
         <footer className="flex flex-wrap gap-4 text-xs text-ink-subtle">
           <span>© FarmSolution</span>

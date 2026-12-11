@@ -2,26 +2,48 @@
 
 import { useEffect, useState, useTransition } from "react";
 
-import { fieldEvents, saveEvent } from "@/actions/events";
-import type { FieldEvent } from "@/lib/api";
+import {
+  fieldEvents,
+  fieldYields,
+  saveEvent,
+  yieldContext,
+  type YieldContext,
+} from "@/actions/events";
+import type { FieldEvent, YieldRecord } from "@/lib/api";
 
 import { ActivityForm } from "./activity-form";
 import {
+  ACTIVITY_TYPES,
   activityColor,
   activityDetail,
   activityLabel,
   endDay,
   formatDay,
   formatSpan,
+  formatYield,
   startDay,
   todayIso,
 } from "./activity-types";
 
 type Editing = number | "new" | null;
 
+/** Per unit, so bales and tonnes from one field never add up into one number. */
+function yieldTotals(records: YieldRecord[]) {
+  const totals = new Map<YieldRecord["unit"], number>();
+  for (const record of records)
+    totals.set(
+      record.unit,
+      (totals.get(record.unit) ?? 0) + Number(record.quantity),
+    );
+  return [...totals].map(([unit, quantity]) =>
+    formatYield({ unit, quantity: String(Number(quantity.toFixed(3))) }),
+  );
+}
+
 export function FieldActivities({
   farmId,
   fieldId,
+  fieldHectares,
   season,
   openEventId,
   onCountChange,
@@ -29,7 +51,8 @@ export function FieldActivities({
 }: {
   farmId: number;
   fieldId: number;
-  /** The active season, which the summary counts. */
+  fieldHectares?: number;
+  /** The season picked in the header, which the summary counts. */
   season: { id: number; name: string } | null;
   /** An activity to open straight away (picked on the timeline), or "new" to start one. */
   openEventId?: number | "new" | null;
@@ -38,15 +61,26 @@ export function FieldActivities({
   onChanged?: () => void;
 }) {
   const [events, setEvents] = useState<FieldEvent[] | null>(null);
+  const [yields, setYields] = useState<YieldRecord[]>([]);
+  const [context, setContext] = useState<YieldContext | null>(null);
+  const [completing, setCompleting] = useState(false);
   const [failed, setFailed] = useState(false);
   const [editing, setEditing] = useState<Editing>(openEventId ?? null);
   const [, startTransition] = useTransition();
 
   useEffect(() => {
     let current = true;
-    fieldEvents(farmId, fieldId)
-      .then((loaded) => current && setEvents(loaded))
+    Promise.all([fieldEvents(farmId, fieldId), fieldYields(farmId, fieldId)])
+      .then(([loadedEvents, loadedYields]) => {
+        if (!current) return;
+        setYields(loadedYields);
+        setEvents(loadedEvents);
+      })
       .catch(() => current && setFailed(true));
+    // Only the yield form needs it, so a failure there must not hide the activities.
+    yieldContext(farmId, fieldId)
+      .then((loaded) => current && setContext(loaded))
+      .catch(() => {});
     return () => {
       current = false;
     };
@@ -62,6 +96,12 @@ export function FieldActivities({
       event,
     ]);
     onChanged?.();
+  };
+  const recordOf = (eventId: number) =>
+    yields.find((record) => record.field_event_id === eventId) ?? null;
+  const open = (id: Editing, complete = false) => {
+    setCompleting(complete);
+    setEditing(id);
   };
 
   if (failed)
@@ -82,16 +122,37 @@ export function FieldActivities({
         key={editing}
         farmId={farmId}
         fieldId={fieldId}
+        fieldHectares={fieldHectares}
         event={
           typeof editing === "number"
             ? (events.find((event) => event.id === editing) ?? null)
             : null
         }
-        onSaved={(event) => {
+        record={typeof editing === "number" ? recordOf(editing) : null}
+        context={context}
+        completing={completing}
+        onStored={replace}
+        onCropPlanned={(row) =>
+          setContext((current) =>
+            current
+              ? { ...current, fieldSeasons: [...current.fieldSeasons, row] }
+              : current,
+          )
+        }
+        onSaved={(event, record) => {
+          setYields((current) => [
+            ...current.filter(
+              (existing) => existing.field_event_id !== event.id,
+            ),
+            ...(record ? [record] : []),
+          ]);
           replace(event);
           setEditing(null);
         }}
         onDeleted={(id) => {
+          setYields((current) =>
+            current.filter((record) => record.field_event_id !== id),
+          );
           setEvents((current) =>
             (current ?? []).filter((event) => event.id !== id),
           );
@@ -113,6 +174,9 @@ export function FieldActivities({
   const inSeason = (event: FieldEvent) =>
     !season || event.season_id === season.id;
   const next = planned.find((event) => endDay(event) >= today);
+  const seasonYield = yieldTotals(
+    yields.filter((record) => !season || record.season_id === season.id),
+  );
 
   const markDone = (event: FieldEvent) =>
     startTransition(async () => {
@@ -149,11 +213,19 @@ export function FieldActivities({
             />
             <Tile label="Next" value={next ? formatDay(startDay(next)) : "—"} />
           </dl>
+          {seasonYield.length > 0 && (
+            <p className="flex flex-wrap items-baseline gap-x-2 rounded-md border border-line px-2.5 py-1.5 text-[12.5px]">
+              <span className="text-[11px] text-ink-subtle">Yield</span>
+              <span className="font-semibold tabular-nums">
+                {seasonYield.join(" · ")}
+              </span>
+            </p>
+          )}
         </section>
 
         <button
           type="button"
-          onClick={() => setEditing("new")}
+          onClick={() => open("new")}
           className="flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-md bg-accent text-[12.5px] font-semibold text-on-accent hover:bg-accent-hover"
         >
           <svg
@@ -195,7 +267,7 @@ export function FieldActivities({
                 >
                   <button
                     type="button"
-                    onClick={() => setEditing(event.id)}
+                    onClick={() => open(event.id)}
                     className="flex min-w-0 flex-1 cursor-pointer gap-3 text-left"
                   >
                     <span className="flex w-10 flex-none flex-col items-center leading-tight">
@@ -228,10 +300,17 @@ export function FieldActivities({
                   </button>
                   <button
                     type="button"
-                    onClick={() => markDone(event)}
+                    onClick={() =>
+                      // Baling and harvest are finished by saying what they yielded.
+                      ACTIVITY_TYPES[event.event_type].yields
+                        ? open(event.id, true)
+                        : markDone(event)
+                    }
                     className="h-7 flex-none cursor-pointer self-center rounded-md border border-line-strong bg-raised px-2 text-xs font-medium text-ink hover:bg-hover"
                   >
-                    Mark done
+                    {ACTIVITY_TYPES[event.event_type].yields
+                      ? "Record yield"
+                      : "Mark done"}
                   </button>
                 </div>
               );
@@ -248,7 +327,7 @@ export function FieldActivities({
               <button
                 key={event.id}
                 type="button"
-                onClick={() => setEditing(event.id)}
+                onClick={() => open(event.id)}
                 className="-mx-1.5 flex cursor-pointer items-start gap-2.5 rounded-md px-1.5 py-2 text-left hover:bg-hover"
               >
                 <span
@@ -260,6 +339,11 @@ export function FieldActivities({
                     <span className="min-w-0 flex-1 truncate font-medium">
                       {activityLabel(event)}
                     </span>
+                    {recordOf(event.id) && (
+                      <span className="flex-none rounded bg-accent-soft px-1.5 text-xs font-medium text-accent-soft-ink tabular-nums">
+                        {formatYield(recordOf(event.id)!)}
+                      </span>
+                    )}
                     <span className="flex-none text-xs text-ink-subtle tabular-nums">
                       {formatSpan(event)}
                     </span>

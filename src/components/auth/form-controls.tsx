@@ -25,7 +25,9 @@ export function Field({
   return (
     <label className="flex flex-col gap-1.5">
       <span className="flex items-baseline">
-        <span className="flex-1 text-[12.5px] font-medium text-ink-muted">{label}</span>
+        <span className="flex-1 text-[12.5px] font-medium text-ink-muted">
+          {label}
+        </span>
         {labelAside}
       </span>
       {children}
@@ -34,7 +36,8 @@ export function Field({
   );
 }
 
-const EYE = "M2 12s3-8 10-8 10 8 10 8-3 8-10 8-10-8-10-8zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z";
+const EYE =
+  "M2 12s3-8 10-8 10 8 10 8-3 8-10 8-10-8-10-8zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z";
 const EYE_OFF =
   "M9.9 4.2A10 10 0 0 1 12 4c7 0 10 8 10 8a13 13 0 0 1-1.7 2.7M6.6 6.6A13.5 13.5 0 0 0 2 12s3 8 10 8a9.7 9.7 0 0 0 5.4-1.6M14.1 14.1a3 3 0 1 1-4.2-4.2M2 2l20 20";
 
@@ -76,7 +79,15 @@ export function PasswordInput({
   );
 }
 
-export function SubmitButton({ children, disabled, pending }: { children: ReactNode; disabled?: boolean; pending?: boolean }) {
+export function SubmitButton({
+  children,
+  disabled,
+  pending,
+}: {
+  children: ReactNode;
+  disabled?: boolean;
+  pending?: boolean;
+}) {
   return (
     <button
       type="submit"
@@ -91,7 +102,10 @@ export function SubmitButton({ children, disabled, pending }: { children: ReactN
 
 export function ErrorAlert({ children }: { children: ReactNode }) {
   return (
-    <div role="alert" className="flex gap-2.5 rounded-lg border border-danger-line bg-danger-bg px-3 py-2.5">
+    <div
+      role="alert"
+      className="flex gap-2.5 rounded-lg border border-danger-line bg-danger-bg px-3 py-2.5"
+    >
       <svg
         width="16"
         height="16"

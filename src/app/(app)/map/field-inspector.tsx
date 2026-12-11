@@ -7,15 +7,17 @@ import type { Season } from "@/lib/api";
 
 import { FieldActivities } from "../fields/activities/field-activities";
 import { STATUS_BADGES, STATUS_LABELS } from "../fields/types";
+import { SeasonComparison } from "./season-comparison";
 import type { MapField } from "./types";
 
-export type InspectorTab = "overview" | "activities";
+export type InspectorTab = "overview" | "activities" | "seasons";
 
 export function FieldInspector({
   farmId,
   field,
   color,
   season,
+  seasons,
   initialTab,
   openEventId,
   onNewActivity,
@@ -26,7 +28,9 @@ export function FieldInspector({
   farmId: number;
   field: MapField;
   color: string;
+  /** The season picked in the header. */
   season: Season | null;
+  seasons: Season[];
   initialTab: InspectorTab;
   openEventId: number | "new" | null;
   onNewActivity: () => void;
@@ -89,8 +93,7 @@ export function FieldInspector({
               style={{ background: color }}
               aria-hidden="true"
             />
-            {field.crop ??
-              (season ? "No crop this season" : "No active season")}
+            {field.crop ?? (season ? `No crop in ${season.name}` : "No season")}
           </span>
           <span
             className={`flex h-6 items-center rounded-md px-2 font-medium ${STATUS_BADGES[field.status]}`}
@@ -159,6 +162,7 @@ export function FieldInspector({
             [
               ["overview", "Overview", null],
               ["activities", "Activities", activityCount],
+              ["seasons", "Seasons", null],
             ] as const
           ).map(([value, label, count]) => (
             <button
@@ -197,7 +201,7 @@ export function FieldInspector({
             <dt className="text-ink-subtle">Crop</dt>
             <dd>{field.crop ?? "—"}</dd>
             <dt className="text-ink-subtle">Season</dt>
-            <dd>{season?.name ?? "No active season"}</dd>
+            <dd>{season?.name ?? "No season"}</dd>
             <dt className="text-ink-subtle">Area</dt>
             <dd className="tabular-nums">
               {formatHectares(field.area_hectares)} ha
@@ -248,12 +252,24 @@ export function FieldInspector({
         <FieldActivities
           farmId={farmId}
           fieldId={field.id}
+          fieldHectares={Number(field.area_hectares)}
           season={season && { id: season.id, name: season.name }}
           openEventId={openEventId}
           onCountChange={setActivityCount}
           onChanged={onActivitiesChanged}
         />
       </div>
+
+      {tab === "seasons" && (
+        <div role="tabpanel" className="min-h-0 flex-1 overflow-y-auto">
+          <SeasonComparison
+            farmId={farmId}
+            fieldId={field.id}
+            seasons={seasons}
+            viewed={season}
+          />
+        </div>
+      )}
     </aside>
   );
 }

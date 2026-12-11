@@ -212,6 +212,7 @@ export function FieldEditor({
           <FieldActivities
             farmId={farmId}
             fieldId={field.id}
+            fieldHectares={Number(field.area_hectares)}
             season={season}
             openEventId={openEventId}
             onCountChange={setActivityCount}

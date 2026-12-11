@@ -45,7 +45,7 @@ export function FieldTimeline({
   farmId,
   fields,
   seasons,
-  activeSeason,
+  season,
   version,
   onOpen,
   selectedId = null,
@@ -55,7 +55,8 @@ export function FieldTimeline({
   farmId: number;
   fields: WorkspaceField[];
   seasons: Season[];
-  activeSeason: Season | null;
+  /** The season the window opens on: the one picked in the header. */
+  season: Season | null;
   /** Bumped when activities change elsewhere, to load the window again. */
   version: number;
   onOpen: (fieldId: number, eventId: number) => void;
@@ -70,8 +71,8 @@ export function FieldTimeline({
   const [today] = useState(todayIso);
   const scroller = useRef<HTMLDivElement>(null);
   const { from, to, label } = useMemo(
-    () => timelineWindow(scale, offset, today, activeSeason, seasons),
-    [scale, offset, today, activeSeason, seasons],
+    () => timelineWindow(scale, offset, today, season, seasons),
+    [scale, offset, today, season, seasons],
   );
 
   const key = `${from}|${to}|${version}`;
@@ -376,7 +377,7 @@ function timelineWindow(
     };
   }
 
-  // Without an active season, the agricultural year (1 Oct – 30 Sep) holding today.
+  // Without a season, the agricultural year (1 Oct – 30 Sep) holding today.
   const year = Number(today.slice(0, 4));
   const base = active ?? {
     starts_on:

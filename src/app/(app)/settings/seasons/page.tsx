@@ -10,7 +10,9 @@ export const metadata: Metadata = { title: "Seasons" };
 
 export default function SeasonsSettingsPage() {
   return (
-    <Suspense fallback={<p className="m-auto text-ink-subtle">Loading seasons…</p>}>
+    <Suspense
+      fallback={<p className="m-auto text-ink-subtle">Loading seasons…</p>}
+    >
       <Seasons />
     </Suspense>
   );
@@ -18,7 +20,9 @@ export default function SeasonsSettingsPage() {
 
 async function Seasons() {
   const { token, farm, seasons } = await currentFarm();
-  const usage = await api<SeasonUsage[]>(`/farms/${farm.id}/season-usage`, { token });
+  const usage = await api<SeasonUsage[]>(`/farms/${farm.id}/season-usage`, {
+    token,
+  });
 
   return <SeasonList farmId={farm.id} seasons={seasons} usage={usage} />;
 }

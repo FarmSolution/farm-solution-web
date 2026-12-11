@@ -4,7 +4,12 @@ import { useId, useMemo, useState, useTransition, type ReactNode } from "react";
 
 import { deleteSeason, saveSeason, type SeasonInput } from "@/actions/seasons";
 import { formatHectares } from "@/features/gis";
-import { SEASON_STATUSES, type FieldErrors, type Season, type SeasonUsage } from "@/lib/api";
+import {
+  SEASON_STATUSES,
+  type FieldErrors,
+  type Season,
+  type SeasonUsage,
+} from "@/lib/api";
 import { formatSeasonDates } from "@/lib/season-defaults";
 
 import { SEASON_STATUS_BADGES, SEASON_STATUS_LABELS } from "./season-labels";
@@ -36,8 +41,20 @@ export function SeasonEditor({
   const initial = useMemo<SeasonDraft>(
     () =>
       season
-        ? { name: season.name, starts_on: season.starts_on, ends_on: season.ends_on, status: season.status, notes: season.notes ?? "" }
-        : (suggestion ?? { name: "", starts_on: "", ends_on: "", status: "planned", notes: "" }),
+        ? {
+            name: season.name,
+            starts_on: season.starts_on,
+            ends_on: season.ends_on,
+            status: season.status,
+            notes: season.notes ?? "",
+          }
+        : (suggestion ?? {
+            name: "",
+            starts_on: "",
+            ends_on: "",
+            status: "planned",
+            notes: "",
+          }),
     [season, suggestion],
   );
   const [draft, setDraft] = useState(initial);
@@ -47,19 +64,30 @@ export function SeasonEditor({
   const [pending, startTransition] = useTransition();
 
   const dirty = JSON.stringify(draft) !== JSON.stringify(initial);
-  const set = <K extends keyof SeasonDraft>(key: K, value: SeasonDraft[K]) => setDraft((current) => ({ ...current, [key]: value }));
-  const closes = draft.status === "active" && active && active.id !== season?.id ? active : null;
+  const set = <K extends keyof SeasonDraft>(key: K, value: SeasonDraft[K]) =>
+    setDraft((current) => ({ ...current, [key]: value }));
+  const closes =
+    draft.status === "active" && active && active.id !== season?.id
+      ? active
+      : null;
 
   const save = () =>
     startTransition(async () => {
       setMessage(null);
-      const result = await saveSeason(farmId, season?.id ?? null, { ...draft, notes: draft.notes.trim() || null });
+      const result = await saveSeason(farmId, season?.id ?? null, {
+        ...draft,
+        notes: draft.notes.trim() || null,
+      });
       if (result.ok) {
         setErrors({});
         onSaved(result.season, !season);
       } else {
         setErrors(result.errors ?? {});
-        setMessage(result.errors ? null : (result.message ?? "The season couldn't be saved. Try again."));
+        setMessage(
+          result.errors
+            ? null
+            : (result.message ?? "The season couldn't be saved. Try again."),
+        );
       }
     });
 
@@ -67,19 +95,31 @@ export function SeasonEditor({
     season &&
     startTransition(async () => {
       const result = await deleteSeason(farmId, season.id);
-      if (result && !result.ok) setMessage(result.message ?? "The season couldn't be deleted. Try again.");
+      if (result && !result.ok)
+        setMessage(
+          result.message ?? "The season couldn't be deleted. Try again.",
+        );
       else onDeleted(season);
     });
 
   return (
-    <aside aria-label="Edit season" className="flex w-[380px] flex-none flex-col border-l border-line bg-raised">
+    <aside
+      aria-label="Edit season"
+      className="flex w-[380px] flex-none flex-col border-l border-line bg-raised"
+    >
       <div className="flex items-start gap-2.5 border-b border-line py-3.5 pr-3.5 pl-[18px]">
         <div className="min-w-0 flex-1">
-          <p className="text-[11.5px] text-ink-subtle">{season ? formatSeasonDates(season) : "New season"}</p>
-          <h2 className="mt-px truncate text-[17px] leading-[22px] font-semibold">{draft.name.trim() || "Untitled season"}</h2>
+          <p className="text-[11.5px] text-ink-subtle">
+            {season ? formatSeasonDates(season) : "New season"}
+          </p>
+          <h2 className="mt-px truncate text-[17px] leading-[22px] font-semibold">
+            {draft.name.trim() || "Untitled season"}
+          </h2>
         </div>
         {season && (
-          <span className={`inline-flex h-[22px] items-center rounded px-2 text-[11.5px] font-medium ${SEASON_STATUS_BADGES[season.status]}`}>
+          <span
+            className={`inline-flex h-[22px] items-center rounded px-2 text-[11.5px] font-medium ${SEASON_STATUS_BADGES[season.status]}`}
+          >
             {SEASON_STATUS_LABELS[season.status]}
           </span>
         )}
@@ -110,12 +150,25 @@ export function SeasonEditor({
           <div className="grid grid-cols-2 gap-2.5">
             <Field label="Starts" error={errors.starts_on?.[0]}>
               {(id) => (
-                <input id={id} type="date" value={draft.starts_on} onChange={(event) => set("starts_on", event.target.value)} className={`${INPUT} scheme-dark`} />
+                <input
+                  id={id}
+                  type="date"
+                  value={draft.starts_on}
+                  onChange={(event) => set("starts_on", event.target.value)}
+                  className={`${INPUT} scheme-dark`}
+                />
               )}
             </Field>
             <Field label="Ends" error={errors.ends_on?.[0]}>
               {(id) => (
-                <input id={id} type="date" value={draft.ends_on} min={draft.starts_on || undefined} onChange={(event) => set("ends_on", event.target.value)} className={`${INPUT} scheme-dark`} />
+                <input
+                  id={id}
+                  type="date"
+                  value={draft.ends_on}
+                  min={draft.starts_on || undefined}
+                  onChange={(event) => set("ends_on", event.target.value)}
+                  className={`${INPUT} scheme-dark`}
+                />
               )}
             </Field>
           </div>
@@ -125,7 +178,11 @@ export function SeasonEditor({
           <span className={LABEL} id="season-status-label">
             Status
           </span>
-          <div role="radiogroup" aria-labelledby="season-status-label" className="flex gap-0.5 rounded-md border border-line bg-sunken p-0.5">
+          <div
+            role="radiogroup"
+            aria-labelledby="season-status-label"
+            className="flex gap-0.5 rounded-md border border-line bg-sunken p-0.5"
+          >
             {SEASON_STATUSES.map((status) => (
               <button
                 key={status}
@@ -134,7 +191,9 @@ export function SeasonEditor({
                 aria-checked={draft.status === status}
                 onClick={() => set("status", status)}
                 className={`h-7 flex-1 cursor-pointer rounded text-xs font-medium ${
-                  draft.status === status ? "bg-track text-ink" : "text-ink-muted hover:text-ink"
+                  draft.status === status
+                    ? "bg-track text-ink"
+                    : "text-ink-muted hover:text-ink"
                 }`}
               >
                 {SEASON_STATUS_LABELS[status]}
@@ -144,7 +203,8 @@ export function SeasonEditor({
           <p className="text-xs text-ink-subtle">
             {closes ? (
               <span className="text-warning">
-                {closes.name} is active now. Saving makes this the active season and closes {closes.name}.
+                {closes.name} is active now. Saving makes this the active season
+                and closes {closes.name}.
               </span>
             ) : draft.status === "active" ? (
               "The fields table, crop usage and imports work in this season."
@@ -195,7 +255,11 @@ export function SeasonEditor({
                 : "Nothing is planned in it."}
             </p>
             <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setConfirming(false)} className="h-7 cursor-pointer rounded-md px-2.5 text-xs font-medium text-ink-muted hover:bg-track">
+              <button
+                type="button"
+                onClick={() => setConfirming(false)}
+                className="h-7 cursor-pointer rounded-md px-2.5 text-xs font-medium text-ink-muted hover:bg-track"
+              >
                 Keep it
               </button>
               <button
@@ -244,7 +308,15 @@ export function SeasonEditor({
   );
 }
 
-function Field({ label, error, children }: { label: string; error?: string; children: (id: string) => ReactNode }) {
+function Field({
+  label,
+  error,
+  children,
+}: {
+  label: string;
+  error?: string;
+  children: (id: string) => ReactNode;
+}) {
   const id = useId();
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
