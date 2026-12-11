@@ -11,22 +11,56 @@ import type { Boundary } from "@/lib/api";
 
 import { BASEMAPS } from "../basemaps";
 import { fromPolygons, polygons, withoutRepeatedPoints } from "../geometry";
-import type { BasemapId, DrawTool, FeatureId, MapController, MapFeature, MapLayer } from "../types";
+import type {
+  BasemapId,
+  DrawTool,
+  FeatureId,
+  MapController,
+  MapFeature,
+  MapLayer,
+} from "../types";
 import "./gis.css";
 
 const ROMANIA: L.LatLngTuple = [45.95, 24.95];
 const FIT_OPTIONS: L.FitBoundsOptions = { padding: [32, 32], maxZoom: 17 };
 
-const DRAFT_STYLE: L.PathOptions = { color: "#FFFFFF", weight: 2.5, fillColor: "#8BAE79", fillOpacity: 0.3 };
+const DRAFT_STYLE: L.PathOptions = {
+  color: "#FFFFFF",
+  weight: 2.5,
+  fillColor: "#8BAE79",
+  fillOpacity: 0.3,
+};
 
-function featureStyle(layer: MapLayer, feature: MapFeature, selected: boolean): L.PathOptions {
+function featureStyle(
+  layer: MapLayer,
+  feature: MapFeature,
+  selected: boolean,
+): L.PathOptions {
   switch (layer.tone) {
     case "context":
-      return { color: "#FFFFFF", weight: 1, opacity: 0.6, fillOpacity: 0.06, dashArray: "4 4" };
+      return {
+        color: "#FFFFFF",
+        weight: 1,
+        opacity: 0.6,
+        fillOpacity: 0.06,
+        dashArray: "4 4",
+      };
     case "proposed":
       return selected
-        ? { color: "#FFFFFF", weight: 3, fillColor: "#5799D0", fillOpacity: 0.45, dashArray: undefined }
-        : { color: "#5799D0", weight: 2, fillColor: "#5799D0", fillOpacity: 0.22, dashArray: "6 4" };
+        ? {
+            color: "#FFFFFF",
+            weight: 3,
+            fillColor: "#5799D0",
+            fillOpacity: 0.45,
+            dashArray: undefined,
+          }
+        : {
+            color: "#5799D0",
+            weight: 2,
+            fillColor: "#5799D0",
+            fillOpacity: 0.22,
+            dashArray: "6 4",
+          };
     case "field": {
       const color = feature.color ?? "#E4E9ED";
       return selected
@@ -58,7 +92,10 @@ export type LeafletEngineProps = {
   labels: boolean;
   selectedId: FeatureId | null;
   onSelect?: (id: FeatureId) => void;
-  draft?: { geometry: Boundary | null; change: (geometry: Boundary | null) => void };
+  draft?: {
+    geometry: Boundary | null;
+    change: (geometry: Boundary | null) => void;
+  };
   tool: DrawTool;
   onToolChange: (tool: DrawTool) => void;
   fitKey?: string | number;
@@ -76,7 +113,11 @@ export default function LeafletEngine(props: LeafletEngineProps) {
   });
 
   useEffect(() => {
-    const map = L.map(element.current!, { center: ROMANIA, zoom: 7, zoomControl: false });
+    const map = L.map(element.current!, {
+      center: ROMANIA,
+      zoom: 7,
+      zoomControl: false,
+    });
     L.control.zoom({ position: "bottomright" }).addTo(map);
     L.control.scale({ imperial: false, position: "bottomleft" }).addTo(map);
     const overlays = L.layerGroup().addTo(map);
@@ -98,16 +139,27 @@ export default function LeafletEngine(props: LeafletEngineProps) {
     const emit = () => {
       const parts = draft
         .getLayers()
-        .filter((layer): layer is L.Polygon => layer instanceof L.Polygon && map.hasLayer(layer))
+        .filter(
+          (layer): layer is L.Polygon =>
+            layer instanceof L.Polygon && map.hasLayer(layer),
+        )
         // Full precision: toGeoJSON() rounds to 6 decimals (~10 cm), which merges close APIA vertices.
-        .flatMap((layer) => polygons(layer.toGeoJSON(false).geometry as Boundary));
+        .flatMap((layer) =>
+          polygons(layer.toGeoJSON(false).geometry as Boundary),
+        );
       const geometry = fromPolygons(parts);
       s.lastEmitted = geometry;
       latest.current.draft?.change(geometry);
     };
-    const track = (s.track = (layer: L.Layer) => layer.on("pm:edit pm:dragend", emit));
+    const track = (s.track = (layer: L.Layer) =>
+      layer.on("pm:edit pm:dragend", emit));
 
-    map.pm.setGlobalOptions({ layerGroup: draft, pathOptions: DRAFT_STYLE, snappable: true, allowSelfIntersection: false });
+    map.pm.setGlobalOptions({
+      layerGroup: draft,
+      pathOptions: DRAFT_STYLE,
+      snappable: true,
+      allowSelfIntersection: false,
+    });
     map.on("pm:create", ({ layer }) => {
       s.created = true;
       track(layer);
@@ -125,9 +177,11 @@ export default function LeafletEngine(props: LeafletEngineProps) {
 
     const bounds = (ids?: FeatureId[]) => {
       const result = L.latLngBounds([]);
-      if (!ids && draft.getLayers().length > 0) result.extend(draft.getBounds());
+      if (!ids && draft.getLayers().length > 0)
+        result.extend(draft.getBounds());
       for (const { layer, path, feature } of s.rendered.values()) {
-        if (ids ? ids.includes(feature.id) : layer.fit !== false) result.extend(path.getBounds());
+        if (ids ? ids.includes(feature.id) : layer.fit !== false)
+          result.extend(path.getBounds());
       }
       return result;
     };
@@ -143,7 +197,12 @@ export default function LeafletEngine(props: LeafletEngineProps) {
       },
     });
 
+    // Panels around the map open and close; Leaflet only measures its box on window resizes.
+    const resize = new ResizeObserver(() => map.invalidateSize({ pan: false }));
+    resize.observe(element.current!);
+
     return () => {
+      resize.disconnect();
       map.remove();
       state.current = null;
     };
@@ -155,7 +214,10 @@ export default function LeafletEngine(props: LeafletEngineProps) {
     const s = state.current!;
     const base = BASEMAPS[basemap];
     s.tiles?.remove();
-    s.tiles = L.tileLayer(base.url, { attribution: base.attribution, maxZoom: base.maxZoom }).addTo(s.map);
+    s.tiles = L.tileLayer(base.url, {
+      attribution: base.attribution,
+      maxZoom: base.maxZoom,
+    }).addTo(s.map);
     s.tiles.bringToBack();
   }, [basemap]);
 
@@ -165,7 +227,8 @@ export default function LeafletEngine(props: LeafletEngineProps) {
     s.rendered.clear();
     for (const layer of layers) {
       for (const feature of layer.features) {
-        const interactive = layer.tone !== "context" && Boolean(layer.interactive);
+        const interactive =
+          layer.tone !== "context" && Boolean(layer.interactive);
         const path = L.geoJSON(feature.geometry, {
           style: featureStyle(layer, feature, false),
           interactive: interactive || Boolean(feature.label),
@@ -179,7 +242,8 @@ export default function LeafletEngine(props: LeafletEngineProps) {
               : { sticky: true, className: "gis-hover" },
           );
         }
-        if (interactive) path.on("click", () => latest.current.onSelect?.(feature.id));
+        if (interactive)
+          path.on("click", () => latest.current.onSelect?.(feature.id));
         path.addTo(s.overlays);
         s.rendered.set(feature.id, { layer, feature, path });
       }
@@ -193,9 +257,13 @@ export default function LeafletEngine(props: LeafletEngineProps) {
       path.setStyle(featureStyle(layer, feature, selected));
       if (selected) path.bringToFront();
     }
-    const selected = selectedId === null ? undefined : s.rendered.get(selectedId);
+    const selected =
+      selectedId === null ? undefined : s.rendered.get(selectedId);
     if (selected && !s.map.getBounds().contains(selected.path.getBounds())) {
-      s.map.flyToBounds(selected.path.getBounds(), { ...FIT_OPTIONS, duration: 0.4 });
+      s.map.flyToBounds(selected.path.getBounds(), {
+        ...FIT_OPTIONS,
+        duration: 0.4,
+      });
     }
   }, [layers, labels, selectedId]);
 
@@ -205,7 +273,13 @@ export default function LeafletEngine(props: LeafletEngineProps) {
     if (draftGeometry === undefined || draftGeometry === s.lastEmitted) return;
     s.draft.clearLayers();
     for (const rings of draftGeometry ? polygons(draftGeometry) : []) {
-      const polygon = L.polygon(L.GeoJSON.coordsToLatLngs(rings.map(withoutRepeatedPoints), 1) as L.LatLng[][], DRAFT_STYLE);
+      const polygon = L.polygon(
+        L.GeoJSON.coordsToLatLngs(
+          rings.map(withoutRepeatedPoints),
+          1,
+        ) as L.LatLng[][],
+        DRAFT_STYLE,
+      );
       s.draft.addLayer(polygon);
       s.track(polygon);
     }
@@ -224,13 +298,23 @@ export default function LeafletEngine(props: LeafletEngineProps) {
     if (s.fittedKey !== null && s.fittedKey === fitKey) return;
     const b = L.latLngBounds([]);
     if (s.draft.getLayers().length > 0) b.extend(s.draft.getBounds());
-    else for (const { layer, path } of s.rendered.values()) if (layer.fit !== false) b.extend(path.getBounds());
+    else
+      for (const { layer, path } of s.rendered.values())
+        if (layer.fit !== false) b.extend(path.getBounds());
     if (!b.isValid()) return;
     s.map.fitBounds(b, FIT_OPTIONS);
     s.fittedKey = fitKey;
   }, [fitKey, layers, hasDraftGeometry]);
 
-  return <div ref={element} tabIndex={0} role="application" aria-label={props.ariaLabel} className="gis-map size-full" />;
+  return (
+    <div
+      ref={element}
+      tabIndex={0}
+      role="application"
+      aria-label={props.ariaLabel}
+      className="gis-map size-full"
+    />
+  );
 }
 
 function applyTool(map: L.Map, tool: DrawTool, s: EngineState) {

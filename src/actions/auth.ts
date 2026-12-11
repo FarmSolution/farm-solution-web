@@ -26,7 +26,7 @@ export async function login(_: LoginState, formData: FormData): Promise<LoginSta
   }
 
   await startSession(issued.token, formData.get("remember") === "on");
-  redirect("/fields");
+  redirect("/map");
 }
 
 export type RegisterState = { message?: string; errors?: FieldErrors } | undefined;
@@ -75,7 +75,7 @@ export async function register(_: RegisterState, formData: FormData): Promise<Re
     if (!(error instanceof ApiError)) throw error;
   });
 
-  redirect("/fields");
+  redirect("/map");
 }
 
 export async function logout() {

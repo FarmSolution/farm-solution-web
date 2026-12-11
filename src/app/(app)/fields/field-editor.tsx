@@ -42,7 +42,7 @@ export function FieldEditor({
   neighbours: WorkspaceField[];
   season: { id: number; name: string } | null;
   initialTab?: EditorTab;
-  openEventId?: number | null;
+  openEventId?: number | "new" | null;
   onActivitiesChanged?: () => void;
   onSaved: (id: number) => void;
   onClose: () => void;

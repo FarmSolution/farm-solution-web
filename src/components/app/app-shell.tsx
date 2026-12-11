@@ -4,9 +4,31 @@ import type { ReactNode } from "react";
 import { logout } from "@/actions/auth";
 import { ThemeSwitcher } from "@/components/theme-switcher";
 
-type Section = "fields" | "settings";
+type Section = "map" | "fields" | "settings";
 
-const NAV: { section: Section; href: string; label: string; icon: ReactNode }[] = [
+const SECTION_LABELS: Record<Section, string> = {
+  map: "Map",
+  fields: "Fields",
+  settings: "Settings",
+};
+
+const NAV: {
+  section: Section;
+  href: string;
+  label: string;
+  icon: ReactNode;
+}[] = [
+  {
+    section: "map",
+    href: "/map",
+    label: "Map",
+    icon: (
+      <>
+        <path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Z" />
+        <circle cx="12" cy="9.5" r="2.5" />
+      </>
+    ),
+  },
   {
     section: "fields",
     href: "/fields",
@@ -45,7 +67,17 @@ export function AppShell({
     <div className="flex h-screen flex-col overflow-hidden">
       <header className="flex h-11 flex-none items-center gap-3 border-b border-line pr-3 pl-2">
         <span className="flex size-9 items-center justify-center text-accent">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <svg
+            width="22"
+            height="22"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
             <path d="M3 20 9.5 4h5L21 20" />
             <path d="M6.2 12h11.6" />
             <path d="M12 4v16" />
@@ -53,16 +85,22 @@ export function AppShell({
         </span>
         <span className="font-semibold">{farm}</span>
         {season ? (
-          <Link href="/settings/seasons" className="text-ink-subtle hover:text-ink">
+          <Link
+            href="/settings/seasons"
+            className="text-ink-subtle hover:text-ink"
+          >
             Season {season}
           </Link>
         ) : (
-          <Link href="/settings/seasons" className="text-warning-ink underline-offset-2 hover:underline">
+          <Link
+            href="/settings/seasons"
+            className="text-warning-ink underline-offset-2 hover:underline"
+          >
             No active season
           </Link>
         )}
         <span className="text-line-strong">/</span>
-        <span className="text-ink-muted">{section === "fields" ? "Fields" : "Settings"}</span>
+        <span className="text-ink-muted">{SECTION_LABELS[section]}</span>
         <span className="flex-1" />
         <ThemeSwitcher />
         <span
@@ -72,21 +110,36 @@ export function AppShell({
           {initials(user.name)}
         </span>
         <form action={logout}>
-          <button type="submit" className="h-7 cursor-pointer rounded-md px-2 text-xs text-ink-muted hover:bg-neutral-soft">
+          <button
+            type="submit"
+            className="h-7 cursor-pointer rounded-md px-2 text-xs text-ink-muted hover:bg-neutral-soft"
+          >
             Sign out
           </button>
         </form>
       </header>
 
       <div className="flex min-h-0 flex-1">
-        <nav aria-label="Main" className="flex w-[52px] flex-none flex-col items-center gap-1 border-r border-line py-2">
+        <nav
+          aria-label="Main"
+          className="flex w-[52px] flex-none flex-col items-center gap-1 border-r border-line py-2"
+        >
           {NAV.map((item) => (
-            <RailLink key={item.section} href={item.href} label={item.label} current={section === item.section}>
+            <RailLink
+              key={item.section}
+              href={item.href}
+              label={item.label}
+              current={section === item.section}
+            >
               {item.icon}
             </RailLink>
           ))}
           <span className="flex-1" />
-          <RailLink href="/settings" label="Settings" current={section === "settings"}>
+          <RailLink
+            href="/settings"
+            label="Settings"
+            current={section === "settings"}
+          >
             {SETTINGS_ICON}
           </RailLink>
         </nav>
@@ -96,7 +149,17 @@ export function AppShell({
   );
 }
 
-function RailLink({ href, label, current, children }: { href: string; label: string; current: boolean; children: ReactNode }) {
+function RailLink({
+  href,
+  label,
+  current,
+  children,
+}: {
+  href: string;
+  label: string;
+  current: boolean;
+  children: ReactNode;
+}) {
   return (
     <Link
       href={href}
@@ -104,10 +167,22 @@ function RailLink({ href, label, current, children }: { href: string; label: str
       title={label}
       aria-current={current ? "page" : undefined}
       className={`flex size-9 items-center justify-center rounded-lg ${
-        current ? "bg-accent-soft text-accent" : "text-ink-subtle hover:bg-neutral-soft hover:text-ink"
+        current
+          ? "bg-accent-soft text-accent"
+          : "text-ink-subtle hover:bg-neutral-soft hover:text-ink"
       }`}
     >
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <svg
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
         {children}
       </svg>
     </Link>

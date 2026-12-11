@@ -46,6 +46,7 @@ export function FieldTimeline({
   activeSeason,
   version,
   onOpen,
+  className = "min-h-[420px] rounded-lg border border-line",
 }: {
   farmId: number;
   fields: WorkspaceField[];
@@ -54,6 +55,8 @@ export function FieldTimeline({
   /** Bumped when activities change elsewhere, to load the window again. */
   version: number;
   onOpen: (fieldId: number, eventId: number) => void;
+  /** Size and frame; the map page docks it without a border. */
+  className?: string;
 }) {
   const [scale, setScale] = useState<Scale>("season");
   const [offset, setOffset] = useState(0);
@@ -98,7 +101,7 @@ export function FieldTimeline({
   return (
     <section
       aria-label="Activity timeline"
-      className="flex min-h-[420px] flex-col overflow-hidden rounded-lg border border-line bg-raised"
+      className={`flex flex-col overflow-hidden bg-raised ${className}`}
     >
       <div className="flex flex-none flex-wrap items-center gap-2 border-b border-line px-3 py-2">
         <div className="flex items-center rounded-md border border-line-strong">

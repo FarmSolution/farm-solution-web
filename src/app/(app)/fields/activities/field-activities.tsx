@@ -31,8 +31,8 @@ export function FieldActivities({
   fieldId: number;
   /** The active season, which the summary counts. */
   season: { id: number; name: string } | null;
-  /** An activity to open straight away, picked on the timeline. */
-  openEventId?: number | null;
+  /** An activity to open straight away (picked on the timeline), or "new" to start one. */
+  openEventId?: number | "new" | null;
   onCountChange?: (count: number) => void;
   /** After an activity is saved or deleted here. */
   onChanged?: () => void;

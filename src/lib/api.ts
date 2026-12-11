@@ -140,7 +140,7 @@ export type FieldEvent = {
 };
 
 export type FieldMap = {
-  features: { id: number; properties: { crop: string | null } }[];
+  features: { id: number; properties: { crop: string | null; crop_id: number | null } }[];
 };
 
 export type ImportFeature = {
