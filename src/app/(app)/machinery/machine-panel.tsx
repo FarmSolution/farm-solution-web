@@ -377,7 +377,7 @@ export function MachinePanel({
           label="Usual operators"
           aside={
             <a
-              href="/settings/users"
+              href="/users"
               className="text-xs text-accent hover:text-accent-link-hover"
             >
               Manage users

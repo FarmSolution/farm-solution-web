@@ -5,6 +5,7 @@ import { useState, useTransition, type ReactNode } from "react";
 
 import {
   cancelInvitation,
+  issueInvitationLink,
   resendInvitation,
   signOutDevice,
   updateInvitation,
@@ -48,6 +49,8 @@ export function UserPanel({
   const initial: Draft = { role: person.role, web: person.web, app: person.app };
   const [draft, setDraft] = useState(initial);
   const [message, setMessage] = useState<string | null>(null);
+  // Shown when the browser won't let us write to the clipboard.
+  const [link, setLink] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
   const editable =
@@ -94,6 +97,21 @@ export function UserPanel({
         ? `${person.name} can sign in again`
         : `${person.name} can no longer sign in. Their history is kept.`,
     );
+
+  const copyLink = () =>
+    person.kind === "invitation" &&
+    startTransition(async () => {
+      setMessage(null);
+      const result = await issueInvitationLink(farm.id, person.invitation.id);
+      if (!result.ok) return setMessage(result.message);
+      try {
+        await navigator.clipboard.writeText(result.url);
+        setLink(null);
+        onDone("Invitation link copied. The emailed link no longer works.");
+      } catch {
+        setLink(result.url);
+      }
+    });
 
   const cancel = () =>
     person.kind === "invitation" &&
@@ -342,7 +360,7 @@ export function UserPanel({
                 : `Sent ${formatDay(person.invitation.updated_at, farm.timezone)} · not accepted yet · link valid until ${formatDay(person.invitation.expires_at, farm.timezone)}`}
             </span>
             {editable && (
-              <div>
+              <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
                   disabled={pending}
@@ -356,7 +374,29 @@ export function UserPanel({
                 >
                   Resend invitation
                 </button>
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={copyLink}
+                  title="Makes a new link to share yourself. The emailed link stops working."
+                  className="h-[30px] cursor-pointer rounded-md border border-line-strong px-2.5 text-[12.5px] hover:bg-track disabled:opacity-50"
+                >
+                  Copy invitation link
+                </button>
               </div>
+            )}
+            {link && (
+              <label className="flex flex-col gap-1">
+                <span className="text-[12.5px] text-ink-muted">
+                  Copy this link and send it to {person.name}:
+                </span>
+                <input
+                  readOnly
+                  value={link}
+                  onFocus={(event) => event.target.select()}
+                  className="h-[30px] rounded-md border border-line bg-sunken px-2 text-[12.5px] focus:border-focus focus:outline-none"
+                />
+              </label>
             )}
           </section>
         )}

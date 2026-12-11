@@ -101,6 +101,28 @@ export async function resendInvitation(farmId: number, invitationId: number) {
   );
 }
 
+/** Issues a new link to share by hand; the emailed link stops working. */
+export async function issueInvitationLink(
+  farmId: number,
+  invitationId: number,
+): Promise<{ ok: true; url: string } | { ok: false; message: string }> {
+  const token = await sessionToken();
+  if (!token) redirect("/login");
+
+  try {
+    const { url } = await api<{ url: string }>(
+      `/farms/${farmId}/invitations/${invitationId}/link`,
+      { method: "POST", token },
+    );
+    refresh();
+    return { ok: true, url };
+  } catch (error) {
+    if (!(error instanceof ApiError)) throw error;
+    if (error.status === 401) redirect("/login");
+    return { ok: false, message: error.message };
+  }
+}
+
 export async function cancelInvitation(farmId: number, invitationId: number) {
   return send(`/farms/${farmId}/invitations/${invitationId}`, "DELETE");
 }

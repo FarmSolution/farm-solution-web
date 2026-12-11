@@ -1,12 +1,7 @@
 import { Suspense, type ReactNode } from "react";
 
 import { AppShell } from "@/components/app/app-shell";
-import {
-  currentFarm,
-  farmCrops,
-  farmInvitations,
-  farmMembers,
-} from "@/lib/workspace";
+import { currentFarm, farmCrops } from "@/lib/workspace";
 
 import { SettingsNav } from "./settings-nav";
 
@@ -21,16 +16,9 @@ export default function SettingsLayout({ children }: { children: ReactNode }) {
 }
 
 async function SettingsFrame({ children }: { children: ReactNode }) {
-  const [
-    { user, farm, seasons, viewedSeason },
-    crops,
-    members,
-    invitations,
-  ] = await Promise.all([
+  const [{ user, farm, seasons, viewedSeason }, crops] = await Promise.all([
     currentFarm(),
     farmCrops(),
-    farmMembers(),
-    farmInvitations(),
   ]);
 
   return (
@@ -44,10 +32,6 @@ async function SettingsFrame({ children }: { children: ReactNode }) {
       <SettingsNav
         seasons={seasons.length}
         crops={crops.filter((crop) => !crop.archived).length}
-        users={
-          members.filter((member) => !member.deactivated_at).length +
-          invitations.length
-        }
       />
       {children}
     </AppShell>

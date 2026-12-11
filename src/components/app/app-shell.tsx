@@ -6,13 +6,20 @@ import { SeasonSwitcher } from "@/components/app/season-switcher";
 import { ThemeSwitcher } from "@/components/theme-switcher";
 import type { Season } from "@/lib/api";
 
-type Section = "map" | "fields" | "plan" | "machinery" | "settings";
+type Section =
+  | "map"
+  | "fields"
+  | "plan"
+  | "machinery"
+  | "users"
+  | "settings";
 
 const SECTION_LABELS: Record<Section, string> = {
   map: "Map",
   fields: "Fields",
   plan: "Crop plan",
   machinery: "Machinery",
+  users: "Users and operators",
   settings: "Settings",
 };
 
@@ -66,6 +73,19 @@ const NAV: {
         <path d="M6 9V6h4l1 3" />
         <circle cx="7.5" cy="17" r="3" />
         <circle cx="17.5" cy="17.5" r="2" />
+      </>
+    ),
+  },
+  {
+    section: "users",
+    href: "/users",
+    label: "Users and operators",
+    icon: (
+      <>
+        <circle cx="9" cy="8" r="3.5" />
+        <path d="M2.5 20a6.5 6.5 0 0 1 13 0" />
+        <path d="M16 4.6a3.5 3.5 0 0 1 0 6.8" />
+        <path d="M18.5 14.3A6.5 6.5 0 0 1 21.5 20" />
       </>
     ),
   },
