@@ -348,6 +348,69 @@ export type MachineSummary = Machine & {
   };
 };
 
+/** A machine a member drives in the app, from the moment they pick it until they hand it back. */
+export type MachineShift = {
+  id: number;
+  farm_id: number;
+  user_id: number;
+  machine_id: number;
+  implement_id: number | null;
+  started_at: string;
+  ended_at: string | null;
+};
+
+export type VisitState = "open" | "logged" | "ignored";
+
+/** A stretch of the day on one machine, as the operator's phone recorded it. */
+export type DayShift = {
+  started_at: string;
+  ended_at: string | null;
+  machine_id: number | null;
+  implement_id: number | null;
+  label: string;
+};
+
+/** Time on one field, from first entry to last exit, detected by the operator's phone. */
+export type DayVisit = {
+  field_id: number;
+  started_at: string;
+  ended_at: string;
+  /** Short exits to turn the machine, merged into the visit. */
+  exits: number;
+  outside_seconds: number;
+  passed_through: boolean;
+  state: VisitState;
+  logged_as: string | null;
+  event_id: number | null;
+  planned: string | null;
+};
+
+export type RoutePoint = { lat: number; lng: number; at: string };
+
+/** One operator's tracked day on a farm; `updated_at` is when the phone last synced it. */
+export type OperatorDay = {
+  id: number;
+  farm_id: number;
+  user_id: number;
+  day: string;
+  shifts: DayShift[];
+  visits: DayVisit[];
+  route: RoutePoint[];
+  created_at: string;
+  updated_at: string;
+};
+
+export type DayOverview = {
+  day: string;
+  operators: {
+    user: { id: number; name: string };
+    role: FarmRole;
+    /** Shifts the server knows of, so a day still on the phone shows. */
+    shifts: MachineShift[];
+    day: OperatorDay | null;
+  }[];
+};
+
 export type MachineService = {
   id: number;
   machine_id: number;

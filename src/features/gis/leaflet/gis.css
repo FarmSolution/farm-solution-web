@@ -57,3 +57,21 @@
 .gis-map .leaflet-control-attribution a {
   color: #b4bec7;
 }
+
+.gis-map .gis-pin span {
+  display: flex;
+  width: 24px;
+  height: 24px;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #171d23;
+  border-radius: 50%;
+  color: #12180f;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.gis-map .gis-pin.is-selected span {
+  box-shadow: 0 0 0 2px #f2f5f7;
+}

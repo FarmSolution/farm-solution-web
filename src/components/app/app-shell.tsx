@@ -9,13 +9,21 @@ import type { Season } from "@/lib/api";
 import { farmHref } from "@/lib/farm-href";
 import { userFarms } from "@/lib/workspace";
 
-type Section = "map" | "fields" | "plan" | "machinery" | "users" | "settings";
+type Section =
+  | "map"
+  | "fields"
+  | "plan"
+  | "machinery"
+  | "days"
+  | "users"
+  | "settings";
 
 const SECTION_LABELS: Record<Section, string> = {
   map: "Map",
   fields: "Fields",
   plan: "Crop plan",
   machinery: "Machinery",
+  days: "Operator days",
   users: "Users and operators",
   settings: "Settings",
 };
@@ -70,6 +78,18 @@ const NAV: {
         <path d="M6 9V6h4l1 3" />
         <circle cx="7.5" cy="17" r="3" />
         <circle cx="17.5" cy="17.5" r="2" />
+      </>
+    ),
+  },
+  {
+    section: "days",
+    href: "/operator-days",
+    label: "Operator days",
+    icon: (
+      <>
+        <circle cx="6" cy="19" r="2" />
+        <circle cx="18" cy="5" r="2" />
+        <path d="M8 19h8.5a3.5 3.5 0 0 0 0-7h-9a3.5 3.5 0 0 1 0-7H16" />
       </>
     ),
   },

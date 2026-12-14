@@ -9,6 +9,8 @@ const SWATCH: Record<MapLayer["tone"], string> = {
   field: "#8BAE79",
   proposed: "#5799D0",
   context: "#B4BEC7",
+  route: "#5799D0",
+  pin: "#D5A85E",
 };
 
 export function LayerManager({

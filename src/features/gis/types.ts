@@ -2,19 +2,28 @@ import type { Boundary } from "@/lib/api";
 
 export type FeatureId = string | number;
 
+export type MapGeometry =
+  | Boundary
+  | { type: "LineString"; coordinates: number[][] }
+  | { type: "Point"; coordinates: number[] };
+
 export type MapFeature = {
   id: FeatureId;
-  geometry: Boundary;
+  geometry: MapGeometry;
   label?: string;
   color?: string | null;
+  /** Short text inside a `pin`, such as its number. */
+  badge?: string;
 };
 
 /**
  * - `field`: the farm's own fields, coloured by their map colour.
  * - `proposed`: shapes not saved yet, such as an import preview.
  * - `context`: faint dashed outlines for orientation; never clickable.
+ * - `route`: lines in their feature's colour, such as a tracked drive.
+ * - `pin`: points drawn as round badges in their feature's colour.
  */
-export type LayerTone = "field" | "proposed" | "context";
+export type LayerTone = "field" | "proposed" | "context" | "route" | "pin";
 
 export type MapLayer = {
   id: string;

@@ -61,6 +61,16 @@ function featureStyle(
             fillOpacity: 0.22,
             dashArray: "6 4",
           };
+    case "route":
+      return {
+        color: feature.color ?? "#5799D0",
+        weight: 2.5,
+        opacity: 0.95,
+        lineJoin: "round",
+        fill: false,
+      };
+    case "pin":
+      return {};
     case "field": {
       const color = feature.color ?? "#E4E9ED";
       return selected
@@ -68,6 +78,17 @@ function featureStyle(
         : { color, weight: 1.5, fillColor: color, fillOpacity: 0.25 };
     }
   }
+}
+
+function pinIcon(feature: MapFeature, selected: boolean) {
+  const badge = document.createElement("span");
+  badge.style.background = feature.color ?? "#8D9AA6";
+  badge.textContent = feature.badge ?? "";
+  return L.divIcon({
+    className: selected ? "gis-pin is-selected" : "gis-pin",
+    html: badge.outerHTML,
+    iconSize: [24, 24],
+  });
 }
 
 type Rendered = { layer: MapLayer; feature: MapFeature; path: L.GeoJSON };
@@ -229,12 +250,27 @@ export default function LeafletEngine(props: LeafletEngineProps) {
       for (const feature of layer.features) {
         const interactive =
           layer.tone !== "context" && Boolean(layer.interactive);
-        const path = L.geoJSON(feature.geometry, {
+        const path = L.geoJSON(feature.geometry as GeoJSON.Geometry, {
           style: featureStyle(layer, feature, false),
           interactive: interactive || Boolean(feature.label),
           pmIgnore: true,
+          pointToLayer: (_point: unknown, latlng: L.LatLng) =>
+            L.marker(latlng, {
+              icon: pinIcon(feature, false),
+              interactive: interactive || Boolean(feature.label),
+              keyboard: false,
+              pmIgnore: true,
+            } as L.MarkerOptions),
         } as L.GeoJSONOptions);
-        if (feature.label && layer.tone !== "context") {
+        if (layer.tone === "pin" || layer.tone === "route") {
+          if (feature.label)
+            path.bindTooltip(feature.label, {
+              sticky: layer.tone === "route",
+              direction: "top",
+              offset: layer.tone === "pin" ? [0, -12] : [0, 0],
+              className: "gis-hover",
+            });
+        } else if (feature.label && layer.tone !== "context") {
           path.bindTooltip(
             feature.label,
             labels
@@ -254,8 +290,12 @@ export default function LeafletEngine(props: LeafletEngineProps) {
     const s = state.current!;
     for (const { layer, feature, path } of s.rendered.values()) {
       const selected = feature.id === selectedId;
-      path.setStyle(featureStyle(layer, feature, selected));
-      if (selected) path.bringToFront();
+      if (layer.tone === "pin")
+        path.eachLayer((marker) =>
+          (marker as L.Marker).setIcon(pinIcon(feature, selected)),
+        );
+      else path.setStyle(featureStyle(layer, feature, selected));
+      if (selected && layer.tone !== "pin") path.bringToFront();
     }
     const selected =
       selectedId === null ? undefined : s.rendered.get(selectedId);
