@@ -12,14 +12,17 @@ import {
   type Season,
 } from "@/lib/api";
 import { currentUser } from "@/lib/session";
-import { viewedSeasonOf } from "@/lib/workspace";
+import {
+  routeFarmId,
+  type FarmParams,
+  viewedSeasonOf,
+} from "@/lib/workspace";
 
 import { FieldsWorkspace } from "./fields-workspace";
-import { NoFarm } from "./no-farm";
 
 export const metadata: Metadata = { title: "Fields" };
 
-export default function FieldsPage() {
+export default function FieldsPage({ params }: { params: FarmParams }) {
   return (
     <div className="flex min-h-screen flex-1 flex-col">
       <Suspense
@@ -27,17 +30,15 @@ export default function FieldsPage() {
           <p className="m-auto text-ink-subtle">Loading your fields…</p>
         }
       >
-        <Workspace />
+        <Workspace params={params} />
       </Suspense>
     </div>
   );
 }
 
-async function Workspace() {
+async function Workspace({ params }: { params: FarmParams }) {
+  const farmId = await routeFarmId(params);
   const { user, token } = await currentUser();
-  const farmId = user.current_farm_id;
-  if (!farmId) return <NoFarm />;
-
   const [farm, fields, seasons, farmCrops] = await Promise.all([
     api<Farm>(`/farms/${farmId}`, { token }),
     apiAll<Field>(`/farms/${farmId}/fields`, token),
@@ -55,7 +56,7 @@ async function Workspace() {
 
   return (
     <AppShell
-      farm={farm.name}
+      farm={farm}
       seasons={seasons}
       viewedSeason={viewed}
       user={{ name: user.name, email: user.email }}

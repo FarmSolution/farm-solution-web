@@ -2,17 +2,14 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { logout } from "@/actions/auth";
+import { FarmSwitcher } from "@/components/app/farm-switcher";
 import { SeasonSwitcher } from "@/components/app/season-switcher";
 import { ThemeSwitcher } from "@/components/theme-switcher";
 import type { Season } from "@/lib/api";
+import { farmHref } from "@/lib/farm-href";
+import { userFarms } from "@/lib/workspace";
 
-type Section =
-  | "map"
-  | "fields"
-  | "plan"
-  | "machinery"
-  | "users"
-  | "settings";
+type Section = "map" | "fields" | "plan" | "machinery" | "users" | "settings";
 
 const SECTION_LABELS: Record<Section, string> = {
   map: "Map",
@@ -99,7 +96,7 @@ const SETTINGS_ICON = (
   </>
 );
 
-export function AppShell({
+export async function AppShell({
   farm,
   seasons,
   viewedSeason,
@@ -107,7 +104,7 @@ export function AppShell({
   section,
   children,
 }: {
-  farm: string;
+  farm: { id: number; name: string };
   seasons: Season[];
   /** The season the page shows, picked in the switcher; see `viewedSeasonOf`. */
   viewedSeason: Season | null;
@@ -115,6 +112,8 @@ export function AppShell({
   section: Section;
   children: ReactNode;
 }) {
+  const farms = await userFarms();
+
   return (
     <div className="flex h-screen flex-col overflow-hidden">
       <header className="flex h-11 flex-none items-center gap-3 border-b border-line pr-3 pl-2">
@@ -135,7 +134,10 @@ export function AppShell({
             <path d="M12 4v16" />
           </svg>
         </span>
-        <span className="font-semibold">{farm}</span>
+        <FarmSwitcher
+          current={{ id: farm.id, name: farm.name }}
+          farms={farms}
+        />
         <SeasonSwitcher seasons={seasons} viewed={viewedSeason} />
         <span className="text-line-strong">/</span>
         <span className="text-ink-muted">{SECTION_LABELS[section]}</span>
@@ -165,7 +167,7 @@ export function AppShell({
           {NAV.map((item) => (
             <RailLink
               key={item.section}
-              href={item.href}
+              href={farmHref(farm.id, item.href)}
               label={item.label}
               current={section === item.section}
             >
@@ -174,7 +176,7 @@ export function AppShell({
           ))}
           <span className="flex-1" />
           <RailLink
-            href="/settings"
+            href={farmHref(farm.id, "/settings")}
             label="Settings"
             current={section === "settings"}
           >

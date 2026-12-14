@@ -14,6 +14,7 @@ import {
   type MachineResult,
 } from "@/actions/machines";
 import type { FieldErrors, MachineSummary } from "@/lib/api";
+import { useFarmHref } from "@/lib/use-farm-href";
 
 import type { Person } from "./machine-fleet";
 import {
@@ -111,6 +112,7 @@ export function MachinePanel({
   onDone: (message: string, gone?: boolean) => void;
 }) {
   const initial = draftOf(machine);
+  const href = useFarmHref();
   const [draft, setDraft] = useState(initial);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [message, setMessage] = useState<string | null>(null);
@@ -377,7 +379,7 @@ export function MachinePanel({
           label="Usual operators"
           aside={
             <a
-              href="/users"
+              href={href("/users")}
               className="text-xs text-accent hover:text-accent-link-hover"
             >
               Manage users

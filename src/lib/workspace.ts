@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { cache } from "react";
 
 import {
@@ -8,6 +8,7 @@ import {
   ApiError,
   type Crop,
   type Farm,
+  type FarmChoice,
   type Invitation,
   type MachineSummary,
   type Member,
@@ -15,14 +16,41 @@ import {
 } from "@/lib/api";
 import { currentUser } from "@/lib/session";
 
-/** The signed-in user's current farm and its seasons, for pages that need a farm to exist. */
-export const currentFarm = cache(async () => {
-  const { user, token } = await currentUser();
-  if (!user.current_farm_id) redirect("/fields");
+/** The farms this account may open on the website, for the farm switcher. */
+export const userFarms = cache(async () => {
+  const { token } = await currentUser();
+  return apiAll<FarmChoice>("/farms", token);
+});
 
+/**
+ * The farm to open when a link names none: the account's current farm, or the first farm the
+ * website may open when the current one no longer lets this account in on the website.
+ */
+export const defaultFarmId = cache(async () => {
+  const [{ user }, farms] = await Promise.all([currentUser(), userFarms()]);
+  return (
+    farms.find((choice) => choice.farm_id === user.current_farm_id)?.farm_id ??
+    farms[0]?.farm_id ??
+    null
+  );
+});
+
+export type FarmParams = Promise<{ farm: string }>;
+
+/** The farm a page's URL names; not found unless this account may open it on the website. */
+export async function routeFarmId(params: FarmParams) {
+  const farmId = Number((await params).farm);
+  const farms = await userFarms();
+  if (!farms.some((choice) => choice.farm_id === farmId)) notFound();
+  return farmId;
+}
+
+/** The farm a page shows and its seasons. */
+export const currentFarm = cache(async (farmId: number) => {
+  const { user, token } = await currentUser();
   const [farm, seasons] = await Promise.all([
-    api<Farm>(`/farms/${user.current_farm_id}`, { token }),
-    apiAll<Season>(`/farms/${user.current_farm_id}/seasons`, token),
+    api<Farm>(`/farms/${farmId}`, { token }),
+    apiAll<Season>(`/farms/${farmId}/seasons`, token),
   ]);
   const activeSeason =
     seasons.find((season) => season.status === "active") ?? null;
@@ -48,19 +76,19 @@ export async function viewedSeasonOf(
   );
 }
 
-export const farmCrops = cache(async () => {
-  const { token, farm } = await currentFarm();
+export const farmCrops = cache(async (farmId: number) => {
+  const { token, farm } = await currentFarm(farmId);
   return apiAll<Crop>(`/farms/${farm.id}/crops`, token);
 });
 
-export const farmMembers = cache(async () => {
-  const { token, farm } = await currentFarm();
+export const farmMembers = cache(async (farmId: number) => {
+  const { token, farm } = await currentFarm(farmId);
   return apiAll<Member>(`/farms/${farm.id}/members`, token);
 });
 
 /** Pending invitations; only managers and owners may see them. */
-export const farmInvitations = cache(async () => {
-  const { token, farm } = await currentFarm();
+export const farmInvitations = cache(async (farmId: number) => {
+  const { token, farm } = await currentFarm(farmId);
   try {
     return await api<Invitation[]>(`/farms/${farm.id}/invitations`, { token });
   } catch (error) {
@@ -70,8 +98,8 @@ export const farmInvitations = cache(async () => {
 });
 
 /** The farm's machines, with work totals for the season the pages show. */
-export const farmMachines = cache(async () => {
-  const { token, farm, viewedSeason } = await currentFarm();
+export const farmMachines = cache(async (farmId: number) => {
+  const { token, farm, viewedSeason } = await currentFarm(farmId);
   const season = viewedSeason ? `?season_id=${viewedSeason.id}` : "";
   return api<MachineSummary[]>(`/farms/${farm.id}/machines${season}`, {
     token,

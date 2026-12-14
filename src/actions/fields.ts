@@ -14,6 +14,7 @@ import {
   type FieldStatus,
   type Metadata,
 } from "@/lib/api";
+import { farmHref } from "@/lib/farm-href";
 import { sessionToken } from "@/lib/session";
 
 export type FieldInput = {
@@ -136,13 +137,14 @@ export async function createFarm(
   const name = String(formData.get("name") ?? "").trim();
   if (!name) return { message: "Give your farm a name." };
 
+  let farm: Farm;
   try {
-    await api<Farm>("/farms", { method: "POST", token, body: { name } });
+    farm = await api<Farm>("/farms", { method: "POST", token, body: { name } });
   } catch (error) {
     if (error instanceof ApiError) return { message: error.firstError() };
     throw error;
   }
-  refresh();
+  redirect(farmHref(farm.id, "/fields"));
 }
 
 /** The field's crops, cuts and yields per season, each compared with the season before. */

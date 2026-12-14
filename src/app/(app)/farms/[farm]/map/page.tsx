@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import { AppShell } from "@/components/app/app-shell";
@@ -14,31 +13,32 @@ import {
   type Season,
 } from "@/lib/api";
 import { currentUser } from "@/lib/session";
-import { viewedSeasonOf } from "@/lib/workspace";
+import {
+  routeFarmId,
+  type FarmParams,
+  viewedSeasonOf,
+} from "@/lib/workspace";
 
 import { MapWorkspace } from "./map-workspace";
 import { TIMELINE_OPEN_COOKIE } from "./timeline-cookie";
 
 export const metadata: Metadata = { title: "Map" };
 
-export default function MapPage() {
+export default function MapPage({ params }: { params: FarmParams }) {
   return (
     <div className="flex h-screen flex-1 flex-col">
       <Suspense
         fallback={<p className="m-auto text-ink-subtle">Loading the map…</p>}
       >
-        <Workspace />
+        <Workspace params={params} />
       </Suspense>
     </div>
   );
 }
 
-async function Workspace() {
+async function Workspace({ params }: { params: FarmParams }) {
+  const farmId = await routeFarmId(params);
   const { user, token } = await currentUser();
-  const farmId = user.current_farm_id;
-  // The fields page walks a new user through creating their farm.
-  if (!farmId) redirect("/fields");
-
   const [farm, fields, seasons, crops] = await Promise.all([
     api<Farm>(`/farms/${farmId}`, { token }),
     apiAll<Field>(`/farms/${farmId}/fields`, token),
@@ -58,7 +58,7 @@ async function Workspace() {
 
   return (
     <AppShell
-      farm={farm.name}
+      farm={farm}
       seasons={seasons}
       viewedSeason={season}
       user={{ name: user.name, email: user.email }}

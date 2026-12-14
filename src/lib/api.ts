@@ -18,6 +18,15 @@ export type Farm = {
   description: string | null;
 };
 
+/** A farm the account may open on the website, with the role it has there. */
+export type FarmChoice = {
+  id: number;
+  farm_id: number;
+  role: FarmRole;
+  farm: Farm;
+  fields_count: number;
+};
+
 export type Season = {
   id: number;
   name: string;

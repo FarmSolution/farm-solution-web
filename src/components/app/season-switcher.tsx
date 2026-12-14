@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 
 import { viewSeason } from "@/actions/seasons";
 import type { Season, SeasonStatus } from "@/lib/api";
+import { useFarmHref } from "@/lib/use-farm-href";
 import { formatSeasonDates } from "@/lib/season-defaults";
 
 const STATUS: Record<
@@ -39,6 +40,7 @@ export function SeasonSwitcher({
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
   const root = useRef<HTMLDivElement>(null);
+  const href = useFarmHref();
   const sorted = [...seasons].sort((a, b) =>
     b.starts_on.localeCompare(a.starts_on),
   );
@@ -69,7 +71,7 @@ export function SeasonSwitcher({
   if (seasons.length === 0) {
     return (
       <Link
-        href="/settings/seasons"
+        href={href("/settings/seasons")}
         className="text-warning-ink underline-offset-2 hover:underline"
       >
         No seasons yet
@@ -181,7 +183,7 @@ export function SeasonSwitcher({
             )}
             <span className="flex-1" />
             <Link
-              href="/settings/seasons"
+              href={href("/settings/seasons")}
               onClick={() => setOpen(false)}
               className="text-xs text-ink-subtle hover:text-ink"
             >

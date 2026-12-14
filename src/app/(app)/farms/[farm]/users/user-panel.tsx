@@ -14,6 +14,7 @@ import {
   type MemberChanges,
 } from "@/actions/members";
 import { FARM_ROLES, type FarmRole } from "@/lib/api";
+import { useFarmHref } from "@/lib/use-farm-href";
 
 import {
   formatDay,
@@ -47,6 +48,7 @@ export function UserPanel({
   onDone: (message: string, gone?: boolean) => void;
 }) {
   const initial: Draft = { role: person.role, web: person.web, app: person.app };
+  const href = useFarmHref();
   const [draft, setDraft] = useState(initial);
   const [message, setMessage] = useState<string | null>(null);
   // Shown when the browser won't let us write to the clipboard.
@@ -261,7 +263,7 @@ export function UserPanel({
                 </span>
               </span>
               <Link
-                href="/machinery"
+                href={href("/machinery")}
                 className="text-xs text-accent hover:text-accent-link-hover"
               >
                 Machinery

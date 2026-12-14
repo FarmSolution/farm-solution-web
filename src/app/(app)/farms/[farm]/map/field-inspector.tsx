@@ -7,6 +7,7 @@ import { saveCropPlan } from "@/actions/crop-plan";
 
 import { formatHectares } from "@/features/gis";
 import type { Crop, Season } from "@/lib/api";
+import { useFarmHref } from "@/lib/use-farm-href";
 
 import { FieldActivities } from "../fields/activities/field-activities";
 import { STATUS_BADGES, STATUS_LABELS } from "../fields/types";
@@ -324,6 +325,7 @@ function CropPicker({
 }) {
   const [pending, startTransition] = useTransition();
   const [failed, setFailed] = useState<string | null>(null);
+  const href = useFarmHref();
 
   return (
     <span className="flex flex-col gap-1">
@@ -357,7 +359,7 @@ function CropPicker({
       </select>
       {failed && <span className="text-xs text-danger-ink">{failed}</span>}
       <Link
-        href="/crop-plan"
+        href={href("/crop-plan")}
         className="text-[11.5px] text-ink-subtle hover:text-ink"
       >
         Plan every field&apos;s crop →

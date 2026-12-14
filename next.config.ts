@@ -7,6 +7,11 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       { source: "/settings/users", destination: "/users", permanent: true },
+      {
+        source: "/farms/:farm/settings",
+        destination: "/farms/:farm/settings/seasons",
+        permanent: false,
+      },
     ];
   },
   turbopack: {

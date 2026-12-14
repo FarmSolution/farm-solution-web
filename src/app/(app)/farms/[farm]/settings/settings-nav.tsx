@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { useFarmHref } from "@/lib/use-farm-href";
+
 export function SettingsNav({
   seasons,
   crops,
@@ -11,6 +13,7 @@ export function SettingsNav({
   crops: number;
 }) {
   const pathname = usePathname();
+  const href = useFarmHref();
 
   return (
     <aside
@@ -22,19 +25,19 @@ export function SettingsNav({
         Farm
       </p>
       <NavLink
-        href="/settings/seasons"
+        href={href("/settings/seasons")}
         label="Seasons"
         count={seasons}
-        current={pathname.startsWith("/settings/seasons")}
+        current={pathname.startsWith(href("/settings/seasons"))}
       />
       <p className="px-2 pt-3 pb-1.5 text-[11.5px] font-medium text-ink-subtle">
         Catalogues
       </p>
       <NavLink
-        href="/settings/crops"
+        href={href("/settings/crops")}
         label="Crop types"
         count={crops}
-        current={pathname.startsWith("/settings/crops")}
+        current={pathname.startsWith(href("/settings/crops"))}
       />
     </aside>
   );
