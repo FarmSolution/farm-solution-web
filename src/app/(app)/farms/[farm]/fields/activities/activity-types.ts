@@ -56,6 +56,7 @@ export const ACTIVITY_TYPES: Record<
   raking: { label: "Raking", group: "harvest", cuts: true },
   baling: { label: "Baling", group: "harvest", cuts: true, yields: "bale" },
   wrapping: { label: "Wrapping", group: "harvest", unit: "bales", cuts: true },
+  hauling: { label: "Hauling", group: "harvest", unit: "loads", cuts: true },
   harvest: { label: "Harvest", group: "harvest", yields: "crop" },
   grazing: { label: "Grazing", group: "harvest" },
   observation: { label: "Observation", group: "survey" },

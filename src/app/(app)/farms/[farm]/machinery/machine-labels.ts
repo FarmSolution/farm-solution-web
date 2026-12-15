@@ -3,6 +3,10 @@ import type { MachineStatus, MachineSummary, MachineType } from "@/lib/api";
 export const MACHINE_TYPE_LABELS: Record<MachineType, string> = {
   tractor: "Tractor",
   combine: "Combine",
+  mower: "Mower",
+  tedder: "Tedder",
+  rake: "Rake",
+  wrapper: "Wrapper",
   sprayer: "Sprayer",
   seed_drill: "Seed drill",
   spreader: "Spreader",
@@ -24,6 +28,12 @@ export const MACHINE_TYPE_ICONS: Record<MachineType, string> = {
   spreader: "M6 3h12l-2 8H8zM8 11l-3 10M16 11l3 10M12 11v10",
   tillage: "M3 20h18M6 16l2-8h8l2 8M9 8V4h6v4",
   baler: "M4 8h16v10H4zM4 13h16M9 8v10M15 8v10",
+  mower: "M3 18h18M5 18l3-6h8l3 6M8 12V8M16 12V8M6 8h12",
+  tedder:
+    "M12 12m-3 0a3 3 0 1 0 6 0 3 3 0 1 0-6 0M12 4v3M12 17v3M4 12h3M17 12h3M6.3 6.3l2 2M15.7 15.7l2 2M6.3 17.7l2-2M15.7 8.3l2-2",
+  rake: "M3 6h18M6 6v6M10 6v6M14 6v6M18 6v6M4 18c3-3 13-3 16 0",
+  wrapper:
+    "M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM4 12h16M7 6.5l10 11M17 6.5l-10 11",
   trailer: "M2 14h16v4H2zM18 16h4M6 18a2 2 0 1 0 4 0M12 18a2 2 0 1 0 4 0",
   loader: "M3 17h10v-6H7l-2 3H3zM13 13h4l4-6M17 7l2-3M6 17a2 2 0 1 0 4 0",
   vehicle:
@@ -48,7 +58,18 @@ export const METERED: Partial<Record<MachineType, "h" | "km">> = {
 /** Which size matters for the type: engine power, or working width. */
 export function specOf(type: MachineType): "power" | "width" | null {
   if (type === "tractor") return "power";
-  if (["combine", "sprayer", "seed_drill", "spreader", "tillage"].includes(type))
+  if (
+    [
+      "combine",
+      "mower",
+      "tedder",
+      "rake",
+      "sprayer",
+      "seed_drill",
+      "spreader",
+      "tillage",
+    ].includes(type)
+  )
     return "width";
   return null;
 }
@@ -92,7 +113,15 @@ export const GROUPS = [
     key: "implements",
     label: "Implements",
     shows: (machine: MachineSummary) =>
-      ["sprayer", "seed_drill", "spreader", "tillage", "baler"].includes(
+      ["sprayer", "seed_drill", "spreader", "tillage"].includes(
+        machine.machine_type,
+      ),
+  },
+  {
+    key: "hay",
+    label: "Hay and forage",
+    shows: (machine: MachineSummary) =>
+      ["mower", "tedder", "rake", "baler", "wrapper"].includes(
         machine.machine_type,
       ),
   },
