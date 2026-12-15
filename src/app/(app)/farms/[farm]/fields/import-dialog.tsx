@@ -29,6 +29,7 @@ const SUPPORTED_CRS = [
   { code: "EPSG:32634", label: "UTM zone 34N" },
   { code: "EPSG:32633", label: "UTM zone 33N" },
   { code: "EPSG:23700", label: "HD72 / EOV" },
+  { code: "EPSG:31700", label: "Stereo 70 (Romania)" },
 ];
 
 // Mirrors the API's suggest_name candidates so the default matches what it would pick.
