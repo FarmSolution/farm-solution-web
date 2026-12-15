@@ -4,7 +4,13 @@ import { Suspense } from "react";
 
 import { AppShell } from "@/components/app/app-shell";
 import { farmHref } from "@/lib/farm-href";
-import { api, apiAll, type Field, type FieldSeasonRow } from "@/lib/api";
+import {
+  api,
+  apiAll,
+  type Field,
+  type FieldSeasonRow,
+  type FieldYields,
+} from "@/lib/api";
 import {
   currentFarm,
   farmCrops,
@@ -14,14 +20,16 @@ import {
 
 import { CropPlanner } from "./crop-planner";
 
-export const metadata: Metadata = { title: "Crop plan" };
+export const metadata: Metadata = { title: "Crop rotation" };
+
+const HISTORY_SEASONS = 4;
 
 export default function CropPlanPage({ params }: { params: FarmParams }) {
   return (
     <div className="flex h-screen flex-1 flex-col">
       <Suspense
         fallback={
-          <p className="m-auto text-ink-subtle">Loading the crop plan…</p>
+          <p className="m-auto text-ink-subtle">Loading the crop rotation…</p>
         }
       >
         <Planner params={params} />
@@ -34,20 +42,31 @@ async function Planner({ params }: { params: FarmParams }) {
   const farmId = await routeFarmId(params);
   const [{ user, token, farm, seasons, viewedSeason }, crops] =
     await Promise.all([currentFarm(farmId), farmCrops(farmId)]);
-  // The season before the one being planned, for rotation and "copy last season".
-  const previous = viewedSeason
-    ? ([...seasons]
+  // The seasons before the one being planned, oldest first: the rotation the plan is checked against.
+  const earlier = viewedSeason
+    ? seasons
         .filter((season) => season.starts_on < viewedSeason.starts_on)
-        .sort((a, b) => b.starts_on.localeCompare(a.starts_on))[0] ?? null)
-    : null;
+        .sort((a, b) => a.starts_on.localeCompare(b.starts_on))
+        .slice(-HISTORY_SEASONS)
+    : [];
   const plan = (seasonId: number) =>
     api<FieldSeasonRow[]>(`/farms/${farm.id}/seasons/${seasonId}/crop-plan`, {
       token,
     });
-  const [fields, rows, previousRows] = await Promise.all([
+  const [fields, rows, history] = await Promise.all([
     apiAll<Field>(`/farms/${farm.id}/fields`, token),
     viewedSeason ? plan(viewedSeason.id) : Promise.resolve([]),
-    previous ? plan(previous.id) : Promise.resolve([]),
+    Promise.all(
+      earlier.map(async (season) => {
+        const [seasonRows, yields] = await Promise.all([
+          plan(season.id),
+          api<FieldYields[]>(`/farms/${farm.id}/seasons/${season.id}/yields`, {
+            token,
+          }),
+        ]);
+        return { season, rows: seasonRows, yields };
+      }),
+    ),
   ]);
 
   return (
@@ -64,11 +83,10 @@ async function Planner({ params }: { params: FarmParams }) {
           key={`${viewedSeason.id}:${rows.map((row) => `${row.field_id}.${row.crop_id}.${row.variety}`).join(",")}`}
           farmId={farm.id}
           season={viewedSeason}
-          previous={previous}
-          fields={fields}
+          fields={fields.filter((field) => field.status !== "retired")}
           crops={crops}
           rows={rows}
-          previousRows={previousRows}
+          history={history}
         />
       ) : (
         <div className="m-auto flex max-w-sm flex-col items-center gap-2 p-8 text-center">

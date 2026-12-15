@@ -197,6 +197,15 @@ export type FieldSeasonRow = {
   sequence: number;
 };
 
+export type YieldTotal = {
+  unit: YieldUnit;
+  quantity: string;
+  quantity_per_hectare: string | null;
+};
+
+/** A field's yield totals in one season, from `/seasons/{season}/yields`. */
+export type FieldYields = { field_id: number; yields: YieldTotal[] };
+
 /** One season of a field's record, from `/fields/{field}/performance`. */
 export type SeasonPerformance = {
   season_id: number;
