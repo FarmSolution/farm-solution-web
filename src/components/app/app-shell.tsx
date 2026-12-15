@@ -13,6 +13,7 @@ type Section =
   | "map"
   | "fields"
   | "plan"
+  | "hay"
   | "machinery"
   | "days"
   | "users"
@@ -22,6 +23,7 @@ const SECTION_LABELS: Record<Section, string> = {
   map: "Map",
   fields: "Fields",
   plan: "Crop plan",
+  hay: "Hay and forage",
   machinery: "Machinery",
   days: "Operator days",
   users: "Users and operators",
@@ -67,6 +69,12 @@ const NAV: {
         <path d="M12 14c0-3-2.5-5.5-6-5.5 0 3 2.5 5.5 6 5.5Z" />
       </>
     ),
+  },
+  {
+    section: "hay",
+    href: "/hay",
+    label: "Hay and forage",
+    icon: <path d="M4 8h16v10H4zM4 13h16M9 8v10M15 8v10" />,
   },
   {
     section: "machinery",

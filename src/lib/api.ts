@@ -16,6 +16,11 @@ export type Farm = {
   name: string;
   timezone: string;
   description: string | null;
+  /** Hay moisture thresholds, in percent. */
+  rake_moisture: number;
+  hay_bale_moisture: number;
+  haylage_min_moisture: number;
+  haylage_max_moisture: number;
 };
 
 /** A farm the account may open on the website, with the role it has there. */
@@ -162,6 +167,9 @@ export type FieldEvent = {
   operator: string | null;
   machine: string | null;
   machine_id: number | null;
+  implement_id: number | null;
+  /** The hay cut this work is a stage of. */
+  hay_cut_id: number | null;
 };
 
 /** What one activity produced; recorded through `/events/{event}/yield`. */
@@ -236,6 +244,135 @@ export type ShapefileImport = {
   feature_count: number;
   warnings: string[];
   features: ImportFeature[];
+};
+
+export const HAY_PRODUCTS = ["hay", "haylage"] as const;
+export type HayProduct = (typeof HAY_PRODUCTS)[number];
+export type CutStatus = "planned" | "in_progress" | "done";
+
+/** A moisture check of the swath or windrow. */
+export type MoistureReading = {
+  id: number;
+  hay_cut_id: number;
+  /** Decimals arrive as strings. */
+  percent: string;
+  taken_at: string;
+  note: string | null;
+  recorded_by: number | null;
+};
+
+/** One cut of a field, from mowing until its bales are stored, with what it made. */
+export type HayCut = {
+  id: number;
+  farm_id: number;
+  field_id: number;
+  season_id: number | null;
+  field_season_id: number | null;
+  cut_number: number;
+  product: HayProduct;
+  starts_on: string;
+  flexible_days: number;
+  bale_store_id: number | null;
+  bale_weight_kg: number | null;
+  notes: string | null;
+  field_name: string;
+  area_hectares: string;
+  crop_name: string | null;
+  status: CutStatus;
+  /** Its stage events, in the order the work is done. */
+  stages: FieldEvent[];
+  bales: number;
+  tonnes: number | null;
+  tonnes_per_hectare: number | null;
+  baled_moisture: string | null;
+  latest_reading: MoistureReading | null;
+};
+
+export type HayField = {
+  id: number;
+  name: string;
+  area_hectares: string;
+  color: string | null;
+  crop_name: string | null;
+  crop_category: CropCategory | null;
+  crop_color: string | null;
+};
+
+export type HayOverview = { cuts: HayCut[]; fields: HayField[] };
+
+export type BaleMovementKind = "stored" | "fed" | "counted";
+
+export type BaleMovement = {
+  id: number;
+  bale_store_id: number;
+  hay_cut_id: number | null;
+  kind: BaleMovementKind;
+  /** For a count, how far it was off what the records said. */
+  bales: number;
+  moved_on: string;
+  notes: string | null;
+};
+
+export type HayCutDetail = HayCut & {
+  readings: MoistureReading[];
+  movements: BaleMovement[];
+};
+
+/** One stage of a cut being planned, with who and what would do it. */
+export type StagePlan = {
+  event_type: EventType;
+  day: string;
+  machine_id: number | null;
+  implement_id: number | null;
+  machine: string | null;
+  operator_id: number | null;
+  operator: string | null;
+  clash: string | null;
+  warning: string | null;
+};
+
+export type PlanPreview = {
+  field_id: number;
+  product: HayProduct;
+  cut_number: number;
+  starts_on: string;
+  suggestion: { starts_on: string; reason: string } | null;
+  stages: StagePlan[];
+  area_hectares: string;
+  expected_tonnes: number | null;
+  expected_bales: number | null;
+  bale_store_id: number | null;
+  /** The first day a cut can start: after the work of the season's latest cut. */
+  earliest_starts_on: string | null;
+};
+
+export type BaleStore = { id: number; name: string; notes: string | null };
+
+/** One cut's bales in one store. */
+export type BaleLot = {
+  bale_store_id: number;
+  store_name: string;
+  hay_cut_id: number | null;
+  field_id: number | null;
+  field_name: string | null;
+  crop_name: string | null;
+  product: HayProduct | null;
+  cut_number: number | null;
+  cut_on: string | null;
+  bales: number;
+  bale_weight_kg: number | null;
+  tonnes: number | null;
+  baled_moisture: string | null;
+  last_count: {
+    counted_on: string;
+    counted_by: string | null;
+    notes: string | null;
+  } | null;
+};
+
+export type BaleStock = {
+  stores: (BaleStore & { bales: number; tonnes: number | null })[];
+  lots: BaleLot[];
 };
 
 export const FARM_ROLES = ["owner", "manager", "operator", "viewer"] as const;
